@@ -1,0 +1,154 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-midnight: #101827;
+  --color-navy: #17263b;
+  --color-navy-2: #1d2f48;
+  --color-line: #263b58;
+  --color-lime: #b9f36a;
+  --color-electric: #55b9e8;
+  --color-cloud: #e8edf3;
+  --color-muted: #8fa0b7;
+  --color-warn: #f2c46d;
+  --color-danger: #f08a80;
+  /* Always-dark text, e.g. on lime buttons, in every theme */
+  --color-ink: #101827;
+  /* Strong positive colour for chart lines, progress and checks */
+  --color-accent: #b9f36a;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-midnight text-cloud antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    /* Soft "sky at dusk" glow behind everything */
+    background-image:
+      radial-gradient(60rem 30rem at 85% -10%, rgb(85 185 232 / 0.13), transparent 60%),
+      radial-gradient(40rem 24rem at -10% 30%, rgb(185 243 106 / 0.06), transparent 60%),
+      radial-gradient(50rem 30rem at 50% 120%, rgb(85 185 232 / 0.07), transparent 60%);
+    background-attachment: fixed;
+  }
+  input[type='date'],
+  input[type='datetime-local'] {
+    color-scheme: dark;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-electric);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .card {
+    @apply rounded-[1.25rem] border border-line/80 bg-navy/85 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.5)] backdrop-blur-sm;
+  }
+  .btn {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-sm {
+    @apply h-9 rounded-lg px-3 text-xs;
+  }
+  .btn-primary {
+    @apply bg-lime text-ink shadow-[0_6px_18px_-8px_rgb(132_204_22/0.7)] hover:bg-[#c8f78a];
+  }
+  .btn-secondary {
+    @apply border border-line bg-navy-2 text-cloud hover:border-muted/50;
+  }
+  .btn-ghost {
+    @apply text-muted hover:bg-navy-2 hover:text-cloud;
+  }
+  .btn-danger {
+    @apply border border-danger/40 text-danger hover:bg-danger/10;
+  }
+  .icon-btn {
+    @apply inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-navy-2 hover:text-cloud;
+  }
+  .input {
+    @apply h-11 w-full rounded-xl border border-line bg-midnight px-3 text-sm text-cloud transition-colors placeholder:text-muted/60 hover:border-muted/40 focus:border-electric focus:ring-2 focus:ring-electric/25 focus:outline-none disabled:opacity-50;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-medium text-muted;
+  }
+  .field-error {
+    @apply mt-1 text-xs text-danger;
+  }
+  .eyebrow {
+    @apply text-xs font-medium tracking-wide text-muted uppercase;
+  }
+  .chip {
+    @apply inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium text-muted transition-colors hover:border-muted/50 hover:text-cloud;
+  }
+  .chip-active {
+    @apply border-electric/60 bg-electric/10 text-cloud;
+  }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.15s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Bright theme (default): sunny sky, white cards, same brand palette.
+   Unlayered so it overrides Tailwind's theme tokens and a few text
+   colours that need more contrast on a light background.
+   ------------------------------------------------------------------ */
+html.theme-bright {
+  color-scheme: light;
+  --color-midnight: #eef4fa; /* page & input background */
+  --color-navy: #ffffff; /* cards */
+  --color-navy-2: #edf3f9; /* raised / hover surfaces */
+  --color-line: #d9e3ee;
+  --color-cloud: #0f1b2d; /* main text */
+  --color-muted: #5a6b82;
+  --color-electric: #1597d5;
+  --color-warn: #b87100;
+  --color-danger: #d9463f;
+  --color-accent: #16a34a;
+}
+html.theme-bright body {
+  background-color: #eef4fa;
+  background-image:
+    radial-gradient(55rem 28rem at 90% -8%, rgb(125 211 252 / 0.45), transparent 62%),
+    radial-gradient(38rem 26rem at -8% 22%, rgb(253 186 116 / 0.22), transparent 62%),
+    radial-gradient(50rem 30rem at 40% 115%, rgb(94 234 212 / 0.2), transparent 62%);
+}
+html.theme-bright input[type='date'],
+html.theme-bright input[type='datetime-local'] {
+  color-scheme: light;
+}
+html.theme-bright .card {
+  border-color: rgb(217 227 238 / 0.9);
+  background-color: rgb(255 255 255 / 0.86);
+  box-shadow: 0 10px 30px -16px rgb(21 151 213 / 0.35);
+}
+html.theme-bright .text-lime {
+  color: #15803d;
+}
+html.theme-bright .text-electric {
+  color: #0a74ad;
+}
+html.theme-bright .bg-lime\/15,
+html.theme-bright .bg-lime\/12 {
+  background-color: rgb(34 197 94 / 0.14);
+}
