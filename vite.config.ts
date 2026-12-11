@@ -5,6 +5,11 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const isolation = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+}
+
 export default defineConfig({
   plugins: [
     vue(),
@@ -46,6 +51,19 @@ export default defineConfig({
               cacheableResponse: { statuses: [200] },
             },
           },
+          {
+            // On-device voice: the pinned transformers.js build and its WebAssembly runtime.
+            // Fetched only after the person downloads the voice model; the model files themselves
+            // are cached by transformers.js ("transformers-cache").
+            urlPattern: ({ url }) =>
+              url.origin === 'https://cdn.jsdelivr.net' && /^\/npm\/(@huggingface\/transformers|onnxruntime-web)@/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'voice-runtime',
+              expiration: { maxEntries: 10 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
         ],
       },
     }),
@@ -53,6 +71,10 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // Same headers as vercel.json: cross-origin isolation lets the on-device voice model use
+  // several CPU threads (about twice as fast).
+  server: { headers: isolation },
+  preview: { headers: isolation },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],

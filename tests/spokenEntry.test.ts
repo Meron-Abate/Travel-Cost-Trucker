@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeSpoken } from '@/services/spokenEntry'
+import { normalizeSpoken, soundsLikeCurrency } from '@/services/spokenEntry'
 import { parseQuickEntries } from '@/services/quickEntry'
 
 describe('normalizeSpoken', () => {
@@ -47,6 +47,41 @@ describe('normalizeSpoken', () => {
   })
 })
 
+describe('punctuated transcripts (Whisper, iPhone dictation)', () => {
+  it.each([
+    ['Mentos, 20 dirhams.', 'mentos 20 dirhams'],
+    ['Mentos, 20 dirhams. Taxi, 35 by card.', 'mentos 20 dirhams, taxi 35 by card'],
+    ['I bought a laptop for $1,200.', 'laptop for $ 1200'],
+    ['Coffee $4.50, then water 2.', 'coffee $ 4.5, water 2'],
+    ['Lunch: 45 AED!', 'lunch 45 aed'],
+  ])('%s', (said, expected) => {
+    expect(normalizeSpoken(said)).toBe(expected)
+  })
+})
+
+describe('misheard currencies', () => {
+  it.each([
+    ['daramps', 'dirhams'],
+    ['durams', 'dirhams'],
+    ['dirams', 'dirhams'],
+    ['derhams', 'dirhams'],
+    ['dollers', 'dollars'],
+    ['reyals', 'riyals'],
+    ['euroes', 'euros'],
+  ])('%s → %s', (heard, meant) => {
+    expect(soundsLikeCurrency(heard)).toBe(meant)
+  })
+
+  it.each(['drinks', 'dinner', 'coffees', 'tickets', 'card', 'dates', 'donuts', 'perfume'])('leaves %s alone', (word) => {
+    expect(soundsLikeCurrency(word)).toBeNull()
+  })
+
+  it('only right after a price', () => {
+    expect(normalizeSpoken('mentos for 20, daramps, taxi 35 by card')).toBe('mentos for 20 dirhams, taxi 35 by card')
+    expect(normalizeSpoken('durams 20')).toBe('durams 20')
+  })
+})
+
 describe('speech → expenses', () => {
   const run = (said: string) =>
     parseQuickEntries(normalizeSpoken(said)).map((e) => [e.description, e.amount, e.currency, e.category, e.paymentMethod])
@@ -64,6 +99,14 @@ describe('speech → expenses', () => {
 
   it('big amounts', () => {
     expect(run('pc one thousand two hundred dollars')).toEqual([['PC', 1200, 'USD', 'shopping', null]])
+  })
+
+  it('Whisper style', () => {
+    expect(run('Mentos, 20 dirhams. Taxi, 35 by card.')).toEqual([
+      ['Mentos', 20, 'AED', 'food', null],
+      ['Taxi', 35, null, 'transport', 'card'],
+    ])
+    expect(run('I bought a laptop for $1,200.')).toEqual([['Laptop', 1200, 'USD', 'shopping', null]])
   })
 
   it('no price heard', () => {

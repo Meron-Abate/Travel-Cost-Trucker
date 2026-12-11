@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useVoiceInput, voiceErrorMessage } from '@/composables/useVoiceInput'
 import { useOnline } from '@/composables/useOnline'
 import { normalizeSpoken } from '@/services/spokenEntry'
+import { canRunVoiceModel, loadVoiceModel, VOICE_DOWNLOAD_LABEL, voiceDownloadPercent } from '@/services/voiceModel'
 import { useTripsStore } from '@/stores/trips'
 import { useExpensesStore } from '@/stores/expenses'
 import { useUiStore } from '@/stores/ui'
@@ -124,6 +125,10 @@ function startCountdown() {
   }, 1000)
 }
 
+const downloading = computed(() => voiceDownloadPercent.value !== null)
+/** After the phone's recognizer fails, offer the on-device model instead. */
+const suggestModel = ref(false)
+
 const voice = useVoiceInput({
   onInterim: (t) => (heard.value = t),
   onFinal: (t) => {
@@ -134,16 +139,58 @@ const voice = useVoiceInput({
   },
   onError: (code) => {
     heard.value = ''
+    if (voice.engine.value === 'browser' && ['network', 'service-not-allowed', 'start-failed'].includes(code) && canRunVoiceModel) {
+      suggestModel.value = true
+    }
     ui.toast(voiceErrorMessage(code, online.value), 'warn')
   },
 })
 
-function toggleVoice() {
-  if (voice.listening.value) return voice.stop()
-  stopCountdown()
-  text.value = ''
-  voice.start()
+async function downloadModel(ask: boolean) {
+  if (!online.value) {
+    ui.toast('Connect to the internet once to download the voice model.', 'warn')
+    return
+  }
+  if (
+    ask &&
+    !(await ui.confirm({
+      title: 'Download the voice model?',
+      message: `A free speech model (Whisper) turns what you say into text on this phone. It is ${VOICE_DOWNLOAD_LABEL}, downloaded once; after that voice works without internet. Wi-Fi recommended.`,
+      confirmLabel: 'Download',
+    }))
+  )
+    return
+  try {
+    await loadVoiceModel()
+    suggestModel.value = false
+    ui.toast('Voice model ready. Tap the mic and speak.')
+  } catch {
+    ui.toast('Download failed. Check your connection and try again.', 'error')
+  }
 }
+
+function toggleVoice() {
+  if (voice.phase.value === 'listening') return voice.stop()
+  if (voice.phase.value === 'thinking' || downloading.value) return
+  stopCountdown()
+  if (voice.engine.value === 'none') return void downloadModel(true)
+  text.value = ''
+  heard.value = ''
+  voice.start()
+  // Warm the model up while the person is still talking.
+  if (voice.engine.value === 'model') void loadVoiceModel().catch(() => {})
+}
+
+const listening = computed(() => voice.phase.value === 'listening')
+const placeholder = computed(() =>
+  listening.value
+    ? 'Listening…'
+    : voice.phase.value === 'thinking'
+      ? 'Understanding…'
+      : voice.supported
+        ? 'Quick add: mentos 20 aed, or tap the mic'
+        : 'Quick add: mentos 20 aed',
+)
 
 function saveNow() {
   stopCountdown()
@@ -178,7 +225,7 @@ function details() {
         id="quick-add"
         v-model="text"
         class="input min-w-0 flex-1"
-        :placeholder="voice.listening.value ? 'Listening…' : voice.supported ? 'Quick add: mentos 20 aed, or tap the mic' : 'Quick add: mentos 20 aed'"
+        :placeholder="placeholder"
         autocomplete="off"
         autocapitalize="off"
         enterkeyhint="done"
@@ -188,12 +235,14 @@ function details() {
         v-if="voice.supported"
         type="button"
         class="btn shrink-0 px-3"
-        :class="voice.listening.value ? 'btn-primary animate-pulse' : 'btn-secondary'"
-        :aria-label="voice.listening.value ? 'Stop listening' : 'Say it instead of typing'"
-        :aria-pressed="voice.listening.value"
+        :class="listening ? 'btn-primary' : 'btn-secondary'"
+        :style="listening ? { boxShadow: `0 0 0 ${2 + Math.round(voice.level.value * 8)}px rgb(190 242 100 / 0.35)` } : undefined"
+        :aria-label="listening ? 'Stop listening' : 'Say it instead of typing'"
+        :aria-pressed="listening"
+        :disabled="voice.phase.value === 'thinking' || downloading"
         @click="toggleVoice"
       >
-        <AppIcon :name="voice.listening.value ? 'stop' : 'mic'" />
+        <AppIcon :name="listening ? 'stop' : 'mic'" :class="{ 'animate-pulse': listening && voice.engine.value === 'browser' }" />
       </button>
       <button type="submit" class="btn btn-primary shrink-0 px-3" :disabled="!canSave" aria-label="Add">
         <AppIcon name="plus" />
@@ -201,9 +250,24 @@ function details() {
       </button>
     </form>
 
-    <p v-if="voice.listening.value" class="mt-2.5 rounded-lg bg-midnight/50 px-3 py-2 text-sm" aria-live="polite">
+    <div v-if="downloading" class="mt-2.5 rounded-lg bg-midnight/50 px-3 py-2 text-sm" aria-live="polite">
+      <p class="flex justify-between text-xs"><span>Downloading the voice model…</span><span class="num">{{ voiceDownloadPercent }}%</span></p>
+      <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
+        <div class="h-full rounded-full bg-lime transition-all" :style="{ width: `${voiceDownloadPercent}%` }" />
+      </div>
+    </div>
+    <p v-else-if="listening" class="mt-2.5 rounded-lg bg-midnight/50 px-3 py-2 text-sm" aria-live="polite">
       <span v-if="heard" class="font-medium">“{{ heard }}”</span>
-      <span v-else class="text-muted">Say what you bought and the price, e.g. “mentos twenty dirhams, taxi thirty five by card”.</span>
+      <span v-else class="text-muted">
+        Say what you bought and the price, e.g. “mentos twenty dirhams, taxi thirty five by card”. It stops when you pause.
+      </span>
+    </p>
+    <p v-else-if="voice.phase.value === 'thinking'" class="mt-2.5 animate-pulse rounded-lg bg-midnight/50 px-3 py-2 text-sm text-muted" aria-live="polite">
+      Understanding what you said…
+    </p>
+    <p v-else-if="suggestModel" class="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-midnight/50 px-3 py-2 text-xs">
+      <span class="text-muted">Voice not working? Use the free on-device model; it also works offline.</span>
+      <button type="button" class="shrink-0 font-medium text-electric hover:text-cloud" @click="downloadModel(true)">Download</button>
     </p>
 
     <ul v-if="entries.length" class="mt-2.5 space-y-1.5">

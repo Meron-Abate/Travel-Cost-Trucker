@@ -5,6 +5,15 @@ import { useExpensesStore } from '@/stores/expenses'
 import { useOnline } from '@/composables/useOnline'
 import { formatRelative } from '@/services/dates'
 import { isScannerReadyOffline, prepareScannerForOffline } from '@/services/receiptScanner'
+import {
+  canRunVoiceModel,
+  isVoiceOfflineReady,
+  loadVoiceModel,
+  removeVoiceModel,
+  VOICE_DOWNLOAD_LABEL,
+  voiceDownloadPercent,
+  voiceModelReady,
+} from '@/services/voiceModel'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const rates = useRatesStore()
@@ -22,9 +31,28 @@ const preparing = ref(false)
 const scannerError = ref<string | null>(null)
 const pendingCount = computed(() => expenses.expenses.filter((e) => e.ratePending).length)
 
+const voiceReady = ref<boolean | null>(null)
+const voiceError = ref<string | null>(null)
+
 async function check() {
   appCached.value = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller
   scannerReady.value = await isScannerReadyOffline().catch(() => false)
+  voiceReady.value = await isVoiceOfflineReady().catch(() => false)
+}
+
+async function downloadVoice() {
+  voiceError.value = null
+  try {
+    await loadVoiceModel()
+    await check()
+  } catch {
+    voiceError.value = 'Download failed. Check your connection and try again.'
+  }
+}
+
+async function removeVoice() {
+  await removeVoiceModel()
+  await check()
 }
 
 async function prepare() {
@@ -107,6 +135,39 @@ onMounted(check)
         >
           <AppIcon name="download" :size="14" :class="{ 'animate-pulse': preparing }" />
           {{ preparing ? 'Downloading…' : online ? 'Download now' : 'Connect to download' }}
+        </button>
+      </div>
+    </li>
+    <li v-if="canRunVoiceModel" class="flex items-start gap-3 py-3">
+      <AppIcon
+        :name="voiceReady ? 'check' : 'mic'"
+        :size="18"
+        class="mt-0.5 shrink-0"
+        :class="voiceReady ? 'text-lime' : voiceModelReady ? 'text-warn' : 'text-muted'"
+      />
+      <div class="min-w-0 flex-1">
+        <p class="font-medium">Voice model (optional)</p>
+        <p class="text-xs text-muted">
+          <template v-if="voiceReady">Ready. What you say to Quick add is turned into text on this phone, with no internet.</template>
+          <template v-else-if="voiceModelReady">Downloaded. Reload the app once while online to finish saving it for offline use.</template>
+          <template v-else>
+            A free speech model (Whisper) for the mic in Quick add. Works offline and in browsers without voice typing.
+            {{ VOICE_DOWNLOAD_LABEL }}, downloaded once. Without it, the phone's own voice service is used (needs internet on most phones).
+          </template>
+        </p>
+        <p v-if="voiceError" class="mt-1 text-xs text-warn">{{ voiceError }}</p>
+        <div v-if="voiceDownloadPercent !== null" class="mt-2">
+          <p class="num text-xs">Downloading… {{ voiceDownloadPercent }}%</p>
+          <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
+            <div class="h-full rounded-full bg-lime transition-all" :style="{ width: `${voiceDownloadPercent}%` }" />
+          </div>
+        </div>
+        <button v-else-if="!voiceModelReady" type="button" class="btn btn-secondary btn-sm mt-2" :disabled="!online" @click="downloadVoice">
+          <AppIcon name="download" :size="14" />
+          {{ online ? `Download (${VOICE_DOWNLOAD_LABEL})` : 'Connect to download' }}
+        </button>
+        <button v-else type="button" class="mt-2 text-xs font-medium text-muted hover:text-cloud" @click="removeVoice">
+          Remove to free space
         </button>
       </div>
     </li>

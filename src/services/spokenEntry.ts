@@ -85,6 +85,39 @@ function readNumber(words: string[], start: number): { value: number; end: numbe
   return { value, end: i }
 }
 
+/** Currency words as speech models often mishear them ("daramps", "durams" → dirhams). */
+const SOUNDS_LIKE: [string, string, number][] = [
+  ['dirhams', 'dirhams', 3],
+  ['dirham', 'dirhams', 2],
+  ['dollars', 'dollars', 2],
+  ['riyals', 'riyals', 2],
+  ['pounds', 'pounds', 1],
+  ['euros', 'euros', 1],
+]
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j]!
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = cur
+    }
+  }
+  return row[b.length]!
+}
+
+/** Only for the word right after a price; same first letter and close in spelling. */
+export function soundsLikeCurrency(word: string): string | null {
+  if (word.length < 4 || CURRENCY_AFTER.test(word)) return null
+  for (const [target, replacement, maxEdits] of SOUNDS_LIKE) {
+    if (word[0] === target[0] && editDistance(word, target) <= maxEdits) return replacement
+  }
+  return null
+}
+
 /** Opening phrases people say before the item: "I bought", "I just paid for", "spent". */
 const LEAD_IN = /^(?:(?:ok(?:ay)?|so|um+|uh+|and)\s+)*(?:i\s+)?(?:just\s+)?(?:bought|buy|paid(?:\s+for)?|pay(?:\s+for)?|spent(?:\s+on)?|got|had|purchased|add(?:ed)?)\s+(?:a\s+|an\s+|some\s+|the\s+)?/i
 /** Words between items: "then", "also", "after that", "plus". */
@@ -101,12 +134,16 @@ const PAYMENT_LEAD = /^(by|with|via|in|on|using|paid)$/i
 export function normalizeSpoken(transcript: string): string {
   const cleaned = transcript
     .toLowerCase()
-    .replace(/[?!]/g, ' ')
+    // Recognizers add punctuation ("Mentos, 20 dirhams. Taxi, $1,200."): items are split by price
+    // instead, so drop it, keeping decimals and thousands.
+    .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
+    .replace(/([$€£])\s?(\d)/g, '$1 $2')
+    .replace(/[.,;:!?"“”]+(?!\d)/g, ' ')
     .replace(/(\p{L})-(\p{L})/gu, '$1 $2') // "twenty-five"
     .replace(/\ba\s+e\s+d\b/g, 'aed') // spelled-out codes
     .replace(/\bu\s+s\s+d\b/g, 'usd')
     .replace(/\be\s+t\s+b\b/g, 'etb')
-    .replace(BETWEEN, ',')
+    .replace(BETWEEN, ' , ')
     .replace(/\s+/g, ' ')
     .trim()
 
@@ -132,6 +169,11 @@ export function normalizeSpoken(transcript: string): string {
       out.push(raw)
       i++
     }
+  }
+
+  // Misheard currency right after a price: "20 daramps" → "20 dirhams".
+  for (let i = 1; i < out.length; i++) {
+    if (/^\d/.test(out[i - 1]!)) out[i] = soundsLikeCurrency(out[i]!) ?? out[i]!
   }
 
   // Split into items: after "<words> <price> [currency] [by card]" another item may start without a pause.
