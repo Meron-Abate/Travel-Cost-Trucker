@@ -5,8 +5,6 @@ import { useSettingsStore } from '@/stores/settings'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BrandMark from './BrandMark.vue'
 import RateStatusLine from './RateStatusLine.vue'
-import ScenicScene from './ScenicScene.vue'
-import DayScene from './DayScene.vue'
 
 const settings = useSettingsStore()
 const name = computed(() => settings.settings.displayName.trim())
@@ -30,10 +28,14 @@ const name = computed(() => settings.settings.displayName.trim())
       </RouterLink>
     </nav>
 
-    <!-- Scenery fills the free space: dusk lake at night, a plane over the city by day -->
-    <div class="relative -mx-3 mt-4 min-h-0 flex-1 [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_72%,transparent)]" aria-hidden="true">
-      <ScenicScene class="night-only absolute inset-x-0 bottom-0 h-full max-h-80 w-full" />
-      <DayScene class="day-only absolute inset-x-0 bottom-0 h-full max-h-80 w-full" />
+    <!-- Scenery fills the free space: an airliner over the clouds, dimmed to blue at night -->
+    <div class="relative -mx-3 mt-4 min-h-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_70%,transparent)]" aria-hidden="true">
+      <img
+        src="/images/cloud-flight.webp"
+        alt=""
+        decoding="async"
+        class="sidebar-photo absolute inset-x-0 bottom-0 h-full max-h-80 w-full object-cover object-[32%_18%]"
+      />
     </div>
 
     <div class="relative z-10 px-2 pt-3">

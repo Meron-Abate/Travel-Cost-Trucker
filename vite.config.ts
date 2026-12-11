@@ -34,7 +34,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
         // The receipt scanner (~7 MB on a device) is cached on first use / "Get ready for offline"
         // instead of being precached for everyone; each device only needs one of the three cores.
         globIgnores: ['ocr/**'],

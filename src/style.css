@@ -152,6 +152,10 @@
   .hero-glass {
     @apply border border-white/15 bg-black/25 text-white;
   }
+  /* Sidebar photo: dimmed to a moonlit blue at night, full daylight in Bright */
+  .sidebar-photo {
+    filter: brightness(0.55) saturate(0.85) hue-rotate(8deg);
+  }
   /* Artwork shown in only one theme */
   .day-only {
     display: none;
@@ -212,6 +216,9 @@ html.theme-bright .night-only {
 }
 html.theme-bright .day-only {
   display: block;
+}
+html.theme-bright .sidebar-photo {
+  filter: none;
 }
 html.theme-bright .btn-primary {
   background-color: #1f6fe5;

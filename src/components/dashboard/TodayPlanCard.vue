@@ -31,6 +31,12 @@ const show = computed(() => !!trip.value && tripStatus(trip.value) === 'active')
 const items = computed(() => plans.current.filter((p) => p.plannedDate === today))
 const doneCount = computed(() => items.value.filter((p) => p.done).length)
 const doneShare = computed(() => (items.value.length ? doneCount.value / items.value.length : 0))
+/** A photo for the place when we have one (only Dubai for now); otherwise the briefcase tile. */
+const photo = computed(() => {
+  const t = trip.value
+  if (!t) return null
+  return /dubai|emirates|uae/i.test(`${t.destination} ${t.name}`) || t.localCurrency === 'AED' ? '/images/dubai.webp' : null
+})
 const localCurrency = computed<CurrencyCode>(() => trip.value?.localCurrency ?? trip.value?.currency ?? 'USD')
 
 const greeting = computed(() => {
@@ -111,7 +117,14 @@ async function remove(p: PlanItem) {
 <template>
   <section v-if="show" class="card p-4 sm:p-5" aria-labelledby="today-plan-title">
     <div class="mb-3 flex items-center gap-3">
-      <span class="tile-accent flex size-10 shrink-0 items-center justify-center rounded-xl">
+      <img
+        v-if="photo"
+        :src="photo"
+        alt=""
+        decoding="async"
+        class="size-10 shrink-0 rounded-full object-cover ring-2 ring-electric/40"
+      />
+      <span v-else class="tile-accent flex size-10 shrink-0 items-center justify-center rounded-xl">
         <AppIcon name="briefcase" :size="18" />
       </span>
       <div class="min-w-0 flex-1">

@@ -29,7 +29,15 @@ const line = computed(() => {
 </script>
 
 <template>
-  <div class="relative flex items-center justify-between gap-4">
+  <div class="relative isolate flex items-center justify-between gap-4">
+    <!-- The curve of the Earth from orbit, behind the flight path (night only) -->
+    <img
+      src="/images/earth-horizon.webp"
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      class="night-only pointer-events-none absolute -top-6 right-0 -z-10 hidden h-28 w-[26rem] object-cover object-[50%_42%] opacity-80 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_72%)] sm:block"
+    />
     <div class="min-w-0">
       <h1 class="truncate text-xl font-semibold tracking-tight sm:text-2xl">
         {{ hello }} <span aria-hidden="true">👋</span>
