@@ -51,6 +51,15 @@
   input[type='date'],
   input[type='datetime-local'] {
     color-scheme: dark;
+    /* iOS Safari gives date fields a fixed native width that ignores the grid column. */
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
   }
   :focus-visible {
     outline: 2px solid var(--color-electric);

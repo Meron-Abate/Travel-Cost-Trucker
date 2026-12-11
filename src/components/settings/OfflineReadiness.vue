@@ -12,6 +12,11 @@ const expenses = useExpensesStore()
 const online = useOnline()
 
 const appCached = ref(false)
+/** In-app browsers (Telegram, Instagram, Facebook…) on iPhone cannot keep a web app offline. */
+const canWorkOffline = 'serviceWorker' in navigator
+const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const standalone =
+  window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 const scannerReady = ref<boolean | null>(null)
 const preparing = ref(false)
 const scannerError = ref<string | null>(null)
@@ -47,9 +52,19 @@ onMounted(check)
       <AppIcon :name="appCached ? 'check' : 'alert'" :size="18" class="mt-0.5 shrink-0" :class="appCached ? 'text-lime' : 'text-warn'" />
       <div class="min-w-0 flex-1">
         <p class="font-medium">App works without internet</p>
-        <p class="text-xs text-muted">
-          {{ appCached ? 'Saved on this device. Add it to your home screen to open it like an app.' : 'Reload the page once while online to finish saving it to this device.' }}
+        <p v-if="!canWorkOffline" class="text-xs text-warn">
+          This browser can’t keep the app for offline use. In-app browsers like Telegram’s can’t do it.
+          Tap <b>•••</b> → <b>Open in Safari</b> (or Chrome), then <b>Add to Home Screen</b>.
         </p>
+        <p v-else-if="appCached" class="text-xs text-muted">
+          Saved on this device.
+          <template v-if="isIos && !standalone">
+            Add it to your Home Screen (Share → Add to Home Screen) and always open it from there. On iPhone the
+            Home Screen app keeps its own data, separate from this Safari tab.
+          </template>
+          <template v-else-if="!standalone">Install it (browser menu → Install app) to open it like an app.</template>
+        </p>
+        <p v-else class="text-xs text-muted">Reload the page once while online to finish saving it to this device.</p>
       </div>
     </li>
     <li class="flex items-start gap-3 py-3">
@@ -84,7 +99,7 @@ onMounted(check)
         </p>
         <p v-if="scannerError" class="mt-1 text-xs text-warn">{{ scannerError }}</p>
         <button
-          v-if="!scannerReady"
+          v-if="!scannerReady && canWorkOffline"
           type="button"
           class="btn btn-secondary btn-sm mt-2"
           :disabled="!online || preparing"
