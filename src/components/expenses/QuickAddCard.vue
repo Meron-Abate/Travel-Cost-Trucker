@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { useVoiceInput, voiceErrorMessage } from '@/composables/useVoiceInput'
+import { useOnline } from '@/composables/useOnline'
+import { normalizeSpoken } from '@/services/spokenEntry'
 import { useTripsStore } from '@/stores/trips'
 import { useExpensesStore } from '@/stores/expenses'
 import { useUiStore } from '@/stores/ui'
@@ -32,8 +35,11 @@ const entries = computed(() => (text.value.trim() ? parseQuickEntries(text.value
 const missingPrice = computed(() => entries.value.some((e) => e.amount === null))
 const canSave = computed(() => entries.value.length > 0 && !missingPrice.value && !busy.value)
 
+/** A currency said once applies to the whole line: "mentos 20 dirhams, taxi 35" → both AED. */
+const lineCurrency = computed(() => entries.value.find((e) => e.currency)?.currency ?? null)
+
 function currencyOf(e: QuickEntry): CurrencyCode {
-  return e.currency ?? defaultCurrency.value
+  return e.currency ?? lineCurrency.value ?? defaultCurrency.value
 }
 
 function preview(e: QuickEntry): string | null {
@@ -68,14 +74,17 @@ function toInput(e: QuickEntry): ExpenseInput {
 }
 
 async function save() {
+  stopCountdown()
   if (!canSave.value || !trip.value) return
   busy.value = true
   const t = trip.value
   try {
     const list = entries.value
-    for (const e of list) {
+    // Fix every item first: saving the first one changes the "last used" currency.
+    const inputs = list.map(toInput)
+    for (const input of inputs) {
       const before = recorder.snapshot()
-      const saved = await expenses.addExpense(toInput(e))
+      const saved = await expenses.addExpense(input)
       if (list.length === 1) ui.toast(`Added ${saved.description} · ${recorder.savedAmount(saved)}`)
       await recorder.afterSave(t, saved, before)
     }
@@ -88,7 +97,63 @@ async function save() {
   }
 }
 
+// --- Voice: say "mentos twenty dirhams", it fills the line and saves itself ---------
+
+const AUTO_SAVE_SECONDS = 3
+const online = useOnline()
+const heard = ref('')
+const countdown = ref(0)
+let timer: ReturnType<typeof setInterval> | null = null
+
+function stopCountdown() {
+  if (timer) clearInterval(timer)
+  timer = null
+  countdown.value = 0
+}
+
+/** Saves on its own after a short pause, so a wrong guess can still be fixed or cancelled. */
+function startCountdown() {
+  stopCountdown()
+  countdown.value = AUTO_SAVE_SECONDS
+  timer = setInterval(() => {
+    countdown.value--
+    if (countdown.value <= 0) {
+      stopCountdown()
+      void save()
+    }
+  }, 1000)
+}
+
+const voice = useVoiceInput({
+  onInterim: (t) => (heard.value = t),
+  onFinal: (t) => {
+    heard.value = ''
+    text.value = normalizeSpoken(t)
+    if (canSave.value) startCountdown()
+    else if (!entries.value.length) ui.toast("Didn't catch that. Say what you bought and the price.", 'warn')
+  },
+  onError: (code) => {
+    heard.value = ''
+    ui.toast(voiceErrorMessage(code, online.value), 'warn')
+  },
+})
+
+function toggleVoice() {
+  if (voice.listening.value) return voice.stop()
+  stopCountdown()
+  text.value = ''
+  voice.start()
+}
+
+function saveNow() {
+  stopCountdown()
+  void save()
+}
+
+onBeforeUnmount(stopCountdown)
+
 function details() {
+  stopCountdown()
   const e = entries.value[0]
   ui.openNewExpense(
     e
@@ -113,16 +178,33 @@ function details() {
         id="quick-add"
         v-model="text"
         class="input min-w-0 flex-1"
-        placeholder="Quick add: mentos 20 aed"
+        :placeholder="voice.listening.value ? 'Listening…' : voice.supported ? 'Quick add: mentos 20 aed, or tap the mic' : 'Quick add: mentos 20 aed'"
         autocomplete="off"
         autocapitalize="off"
         enterkeyhint="done"
+        @input="stopCountdown"
       />
+      <button
+        v-if="voice.supported"
+        type="button"
+        class="btn shrink-0 px-3"
+        :class="voice.listening.value ? 'btn-primary animate-pulse' : 'btn-secondary'"
+        :aria-label="voice.listening.value ? 'Stop listening' : 'Say it instead of typing'"
+        :aria-pressed="voice.listening.value"
+        @click="toggleVoice"
+      >
+        <AppIcon :name="voice.listening.value ? 'stop' : 'mic'" />
+      </button>
       <button type="submit" class="btn btn-primary shrink-0 px-3" :disabled="!canSave" aria-label="Add">
         <AppIcon name="plus" />
         <span class="hidden min-[380px]:inline">{{ entries.length > 1 ? `Add ${entries.length}` : 'Add' }}</span>
       </button>
     </form>
+
+    <p v-if="voice.listening.value" class="mt-2.5 rounded-lg bg-midnight/50 px-3 py-2 text-sm" aria-live="polite">
+      <span v-if="heard" class="font-medium">“{{ heard }}”</span>
+      <span v-else class="text-muted">Say what you bought and the price, e.g. “mentos twenty dirhams, taxi thirty five by card”.</span>
+    </p>
 
     <ul v-if="entries.length" class="mt-2.5 space-y-1.5">
       <li v-for="(e, i) in entries" :key="i" class="flex items-center gap-2 rounded-lg bg-midnight/50 px-3 py-2 text-sm">
@@ -139,7 +221,14 @@ function details() {
         </div>
       </li>
     </ul>
-    <p v-if="entries.length" class="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
+    <p v-if="countdown > 0" class="mt-2 flex items-center justify-between gap-2 text-xs" aria-live="polite">
+      <span class="font-medium text-cloud">Saving in {{ countdown }}s…</span>
+      <span class="flex shrink-0 gap-3">
+        <button type="button" class="font-medium text-muted hover:text-cloud" @click="stopCountdown">Wait, let me fix it</button>
+        <button type="button" class="font-medium text-electric hover:text-cloud" @click="saveNow">Save now</button>
+      </span>
+    </p>
+    <p v-else-if="entries.length" class="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
       <span>{{ missingPrice ? 'Type a price, e.g. “water 5”.' : 'Press Enter to save. Separate items with commas.' }}</span>
       <button type="button" class="shrink-0 font-medium text-electric hover:text-cloud" @click="details">More details</button>
     </p>
