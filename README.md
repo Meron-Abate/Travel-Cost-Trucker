@@ -21,6 +21,7 @@ npm run preview    # serve the production build (needed to test offline/PWA)
 - **Converter → expense**: "Add as expense" opens the expense form pre-filled with the amount, currency, and chosen rate source.
 - **Offline expenses**: with no internet (or Wi-Fi without real internet), a new expense using the online rate is saved as *rate pending*: it uses the last downloaded online rate as an estimate, or waits with no converted amount if none was ever downloaded. As soon as a live rate can be downloaded (on reconnect, on start-up, or every 5 minutes) it is re-converted at that rate and the flag is cleared. Untick "Update to the live online rate" in the form to keep the saved rate instead. Custom and manually entered rates are always final.
 - **Receipt scanning**: "Scan receipt" / "From photos" in the expense form attaches a photo and reads it on the device with Tesseract.js (WebAssembly, English model). The amount paid is found from its label, in ranked order: final wording such as "amount paid", "balance due", "grand total", "montant TTC"; then general words such as "total", "amount", "balance", "betrag"; then the card payment line. Subtotal, VAT, cash and change are skipped, and an amount that adds up (cash − change, subtotal + tax) is preferred or used when no label is readable, the currency and shop name are detected when printed, and other amounts on the receipt can be picked with one tap. Always check the amount. A compressed copy of the photo (~150 to 300 KB) is stored with the expense in IndexedDB.
+- **Budget coach** (Settings → Budget coach, on by default): a dashboard card with advice worked out on the device from the trip's own numbers. There is no AI service, so it is free, private and works offline. It projects the end-of-trip total from the day-to-day pace (flights, hotel and purchases over 4× your typical expense count as one-offs), gives a daily limit in the budget and local currency, flags a day over the limit, names the category to cut with a concrete saving idea, sets money aside for open plans (with reminders for plans due today or tomorrow, and nice-to-have plans to skip), and suggests a tidy new budget that can be applied in one tap. Right after an expense that causes a new warning, a toast points to the coach. Rules live in `src/services/coach.ts` (unit-tested).
 - **Sample data** (Settings → Sample data) is flagged `isSample`, carries a **Sample** badge everywhere, and can be removed in one click.
 
 ## Architecture
@@ -37,6 +38,7 @@ src/
     receiptParser.ts  pick the total/currency/shop from receipt text (pure, tested)
     receiptScanner.ts photo resize + on-device OCR (Tesseract.js)
     pendingRateSync.ts re-convert offline expenses once a live rate is downloaded
+    coach.ts        budget coach rules: pace, daily limit, categories, plans, budget advice
     rateProvider.ts online rate API client
     csv.ts          CSV export
     sampleData.ts   preview data

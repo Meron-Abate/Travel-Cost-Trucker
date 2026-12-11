@@ -12,6 +12,7 @@ export function defaultSettings(): Settings {
     equivalentCurrencies: ['USD', 'ETB'],
     dashboardCurrency: 'local',
     appearance: 'night',
+    coach: true,
     favoritePairs: [
       { from: 'AED', to: 'ETB' },
       { from: 'USD', to: 'AED' },

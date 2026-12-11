@@ -36,6 +36,11 @@ const preferred = computed({
   set: (v: RateChoice) => void settings.update({ preferredRateSource: v }),
 })
 
+const coach = computed({
+  get: () => (settings.settings.coach === false ? 'off' : 'on'),
+  set: (v: 'on' | 'off') => void settings.update({ coach: v === 'on' }),
+})
+
 const theme = computed({
   get: () => settings.settings.appearance ?? 'night',
   set: (v: 'bright' | 'night') => void settings.update({ appearance: v }),
@@ -137,6 +142,21 @@ async function deleteEverything() {
       description="Abroad without a SIM? Check these before you go. Expenses, receipts and conversions keep working with no internet."
     >
       <OfflineReadiness />
+    </SettingsSection>
+
+    <SettingsSection
+      id="coach"
+      title="Budget coach"
+      description="Tips on the dashboard and a warning right after an expense that puts you over your daily limit or budget. Worked out on your phone from your own expenses, plans and budget, so it is free, private and works offline."
+    >
+      <SegmentedControl
+        v-model="coach"
+        label="Budget coach"
+        :options="[
+          { value: 'on', label: 'On' },
+          { value: 'off', label: 'Off' },
+        ]"
+      />
     </SettingsSection>
 
     <SettingsSection id="trips" title="Trips" description="Each trip keeps its own budget and expenses. The selected trip drives the dashboard, expenses and reports.">

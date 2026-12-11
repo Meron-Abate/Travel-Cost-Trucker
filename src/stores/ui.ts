@@ -5,7 +5,7 @@ import type { ExpenseDraft } from '@/types'
 export interface Toast {
   id: number
   message: string
-  tone: 'success' | 'error' | 'info'
+  tone: 'success' | 'error' | 'info' | 'warn'
 }
 
 interface ConfirmRequest {
@@ -23,7 +23,7 @@ export const useUiStore = defineStore('ui', () => {
   function toast(message: string, tone: Toast['tone'] = 'success') {
     const id = ++toastSeq
     toasts.value.push({ id, message, tone })
-    setTimeout(() => dismissToast(id), tone === 'error' ? 6000 : 3500)
+    setTimeout(() => dismissToast(id), tone === 'error' || tone === 'warn' ? 7000 : 3500)
   }
 
   function dismissToast(id: number) {

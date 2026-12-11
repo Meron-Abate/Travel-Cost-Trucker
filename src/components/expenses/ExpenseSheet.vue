@@ -8,6 +8,8 @@ import type { CurrencyCode, ExpenseInput } from '@/types'
 import { formatMoney } from '@/services/money'
 import { receiptRepo } from '@/db/repositories'
 import { syncPendingRates } from '@/services/pendingRateSync'
+import { newWarnings } from '@/services/coach'
+import { useCoach } from '@/composables/useCoach'
 import AppModal from '@/components/ui/AppModal.vue'
 import ExpenseForm from './ExpenseForm.vue'
 
@@ -16,6 +18,7 @@ const trips = useTripsStore()
 const expenses = useExpensesStore()
 const rates = useRatesStore()
 const busy = ref(false)
+const coach = useCoach()
 
 const sheet = computed(() => ui.expenseSheet)
 const existing = computed(() => (sheet.value.editingId ? expenses.byId(sheet.value.editingId) : null))
@@ -29,6 +32,7 @@ async function submit(
   busy.value = true
   try {
     if (custom) await rates.saveCustomRate(custom.from, custom.to, custom.rate)
+    const tipsBefore = coach.tips.value
     const wasEditing = !!existing.value
     let saved = existing.value
       ? await expenses.updateExpense(existing.value.id, input)
@@ -51,6 +55,9 @@ async function submit(
     ui.toast(`${wasEditing ? 'Updated' : 'Added'} ${saved.description} · ${amount}`)
     ui.closeExpenseSheet()
     if (saved.ratePending) void syncPendingRates()
+    // Budget coach: tell the traveller straight away if this expense crossed a limit.
+    const warning = newWarnings(tipsBefore, coach.tips.value)[0]
+    if (warning) setTimeout(() => ui.toast(`${warning.title}. See Budget coach on Home for what to do.`, 'warn'), 600)
   } catch (err) {
     ui.toast(err instanceof Error ? err.message : 'Could not save the expense.', 'error')
   } finally {

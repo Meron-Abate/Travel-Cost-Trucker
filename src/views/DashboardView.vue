@@ -24,6 +24,7 @@ import EquivalentLines from '@/components/dashboard/EquivalentLines.vue'
 import TripRateCard from '@/components/dashboard/TripRateCard.vue'
 import TripPass from '@/components/dashboard/TripPass.vue'
 import PlansCard from '@/components/dashboard/PlansCard.vue'
+import CoachCard from '@/components/dashboard/CoachCard.vue'
 import SampleDataBanner from '@/components/SampleDataBanner.vue'
 
 const ui = useUiStore()
@@ -130,6 +131,9 @@ const categories = computed(() =>
 
     <!-- Trip pass: destination, dates, money route, countdown + quick actions -->
     <TripPass :trip="trip" :days-elapsed="summary.daysElapsed" :days-total="summary.daysTotal" />
+
+    <!-- Budget coach: advice from the trip's own numbers -->
+    <CoachCard />
 
     <!-- Exchange rate + display preference -->
     <div v-if="rateCardTarget || modeOptions.length > 1" class="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-stretch">

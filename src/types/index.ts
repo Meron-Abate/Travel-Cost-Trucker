@@ -133,6 +133,8 @@ export interface Settings {
   equivalentCurrencies: CurrencyCode[]
   /** Show dashboard figures in the budget (home) currency, the destination's local currency, or US dollars. */
   dashboardCurrency: DashboardCurrencyMode
+  /** Budget coach: on-device spending advice on the dashboard and after adding expenses. */
+  coach: boolean
   /** Night (dark, default) or Bright (light) appearance. */
   appearance: 'night' | 'bright'
   favoritePairs: CurrencyPair[]
