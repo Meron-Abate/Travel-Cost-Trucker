@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PendingRatesBanner from '@/components/expenses/PendingRatesBanner.vue'
 import { computed, ref } from 'vue'
 import { useCurrentTrip } from '@/composables/useCurrentTrip'
 import { useUiStore } from '@/stores/ui'
@@ -60,6 +61,8 @@ function exportCsv() {
         </button>
       </div>
     </div>
+
+    <PendingRatesBanner />
 
     <section v-if="showFilters" class="card p-4">
       <ExpenseFilters v-model="filters" />

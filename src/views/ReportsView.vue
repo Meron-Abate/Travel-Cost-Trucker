@@ -108,6 +108,8 @@ function exportCsv() {
       <div class="flex flex-wrap items-end gap-3">
         <SegmentedControl
           v-model="period"
+          block
+          class="sm:w-auto"
           label="Period"
           :options="[
             { value: 'trip', label: 'Whole trip' },
@@ -117,13 +119,13 @@ function exportCsv() {
           ]"
         />
         <template v-if="period === 'custom'">
-          <div>
+          <div class="min-w-0 flex-1 sm:flex-none">
             <label for="r-from" class="label">From</label>
-            <input id="r-from" v-model="customFrom" type="date" class="input h-11 w-40" />
+            <input id="r-from" v-model="customFrom" type="date" class="input h-11 w-full sm:w-40" />
           </div>
-          <div>
+          <div class="min-w-0 flex-1 sm:flex-none">
             <label for="r-to" class="label">To</label>
-            <input id="r-to" v-model="customTo" type="date" class="input h-11 w-40" />
+            <input id="r-to" v-model="customTo" type="date" class="input h-11 w-full sm:w-40" />
           </div>
         </template>
       </div>
@@ -213,8 +215,8 @@ function exportCsv() {
             <tbody class="divide-y divide-line">
               <tr v-for="r in byCurrency" :key="r.key">
                 <td class="py-2.5 font-medium">{{ r.key }}</td>
-                <td class="py-2.5 text-right">{{ formatMoney(r.original, r.key) }}</td>
-                <td class="py-2.5 text-right">{{ money(r.converted) }}</td>
+                <td class="py-2.5 text-right whitespace-nowrap">{{ formatMoney(r.original, r.key) }}</td>
+                <td class="py-2.5 pl-2 text-right whitespace-nowrap">{{ money(r.converted) }}</td>
               </tr>
             </tbody>
           </table>

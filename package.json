@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "ocr-assets": "node scripts/copy-ocr-assets.mjs",
+    "predev": "npm run ocr-assets",
     "dev": "vite",
+    "prebuild": "npm run ocr-assets",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
@@ -13,8 +16,10 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "idb": "^8.0.4",
     "pinia": "^4.1.0",
+    "tesseract.js": "^7.0.0",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"
   },

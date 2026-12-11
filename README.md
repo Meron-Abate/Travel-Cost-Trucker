@@ -19,6 +19,8 @@ npm run preview    # serve the production build (needed to test offline/PWA)
   - *Custom*: rates you enter per currency pair. A direct pair takes priority, and the reverse pair is used as `1/rate`. These are stored separately, so an online refresh can never overwrite them.
 - **Expenses are immutable financial records.** Each one stores the original amount and currency, the rate applied, the rate source, the rate's timestamp, and the converted amount. Totals always sum those stored converted amounts, so changing or refreshing rates never alters history. Editing an expense keeps its saved rate unless you explicitly choose "Use current rate". The trip currency is locked once expenses exist.
 - **Converter → expense**: "Add as expense" opens the expense form pre-filled with the amount, currency, and chosen rate source.
+- **Offline expenses**: with no internet (or Wi-Fi without real internet), a new expense using the online rate is saved as *rate pending*: it uses the last downloaded online rate as an estimate, or waits with no converted amount if none was ever downloaded. As soon as a live rate can be downloaded (on reconnect, on start-up, or every 5 minutes) it is re-converted at that rate and the flag is cleared. Untick "Update to the live online rate" in the form to keep the saved rate instead. Custom and manually entered rates are always final.
+- **Receipt scanning**: "Scan receipt" / "From photos" in the expense form attaches a photo and reads it on the device with Tesseract.js (WebAssembly, English model). The total is taken from a "total"-like line (subtotal, VAT, cash and change are skipped), the currency and shop name are detected when printed, and other amounts on the receipt can be picked with one tap. Always check the amount. A compressed copy of the photo (~150 to 300 KB) is stored with the expense in IndexedDB.
 - **Sample data** (Settings → Sample data) is flagged `isSample`, carries a **Sample** badge everywhere, and can be removed in one click.
 
 ## Architecture
@@ -32,6 +34,9 @@ src/
     conversion.ts   cross rates, custom-rate lookup, rate resolution
     expenses.ts     validation + building the immutable record
     reports.ts      totals, category/day/currency breakdowns, budget summary
+    receiptParser.ts  pick the total/currency/shop from receipt text (pure, tested)
+    receiptScanner.ts photo resize + on-device OCR (Tesseract.js)
+    pendingRateSync.ts re-convert offline expenses once a live rate is downloaded
     rateProvider.ts online rate API client
     csv.ts          CSV export
     sampleData.ts   preview data
@@ -46,7 +51,7 @@ supabase/schema.sql  planned PostgreSQL schema with row-level security
 
 ### Offline
 
-`vite-plugin-pwa` precaches the app shell, fonts, and icons. All data lives in IndexedDB, so trips, expenses, custom rates, and the last online rates all work offline. The rate API is deliberately *not* cached by the service worker: the app records the timestamp itself, so a stale HTTP response can never be shown as "Live".
+`vite-plugin-pwa` precaches the app shell, fonts, and icons. The receipt scanner files (`public/ocr/`, copied from `node_modules` by `scripts/copy-ocr-assets.mjs` before `dev` and `build`; not committed) are cached on first use, in the background shortly after start-up, or from Settings → Offline (~7 MB: each device downloads only the one WebAssembly core it needs). Settings → Offline shows whether the app, rates and scanner are ready for a trip without internet. All data lives in IndexedDB, so trips, expenses, custom rates, and the last online rates all work offline. The rate API is deliberately *not* cached by the service worker: the app records the timestamp itself, so a stale HTTP response can never be shown as "Live".
 
 ### Cloud sync (future)
 

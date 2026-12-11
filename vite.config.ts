@@ -30,10 +30,23 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // The receipt scanner (~7 MB on a device) is cached on first use / "Get ready for offline"
+        // instead of being precached for everyone; each device only needs one of the three cores.
+        globIgnores: ['ocr/**'],
         navigateFallback: '/index.html',
         // Exchange rates are cached by the app itself in IndexedDB, never by the service worker,
         // so a stale HTTP cache can never be mistaken for a live rate.
-        runtimeCaching: [],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/ocr/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr-assets',
+              expiration: { maxEntries: 12 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

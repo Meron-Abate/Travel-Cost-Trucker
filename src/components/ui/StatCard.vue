@@ -3,10 +3,10 @@ defineProps<{ label: string; value: string; hint?: string; tone?: 'default' | 'p
 </script>
 
 <template>
-  <div class="card p-4">
+  <div class="card p-3.5 sm:p-4">
     <p class="text-xs font-medium text-muted">{{ label }}</p>
     <p
-      class="num mt-1.5 truncate text-lg font-semibold tracking-tight sm:text-xl"
+      class="num mt-1.5 text-base leading-snug font-semibold tracking-tight break-words min-[380px]:text-lg sm:text-xl"
       :class="tone === 'negative' ? 'text-danger' : tone === 'positive' ? 'text-lime' : ''"
       :title="value"
     >

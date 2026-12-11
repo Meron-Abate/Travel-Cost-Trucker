@@ -21,6 +21,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl.vue'
 import StatusPill from '@/components/ui/StatusPill.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import CustomRatesManager from '@/components/settings/CustomRatesManager.vue'
+import OfflineReadiness from '@/components/settings/OfflineReadiness.vue'
 
 const router = useRouter()
 const trips = useTripsStore()
@@ -128,6 +129,14 @@ async function deleteEverything() {
           ]"
         />
       </template>
+    </SettingsSection>
+
+    <SettingsSection
+      id="offline"
+      title="Offline"
+      description="Abroad without a SIM? Check these before you go. Expenses, receipts and conversions keep working with no internet."
+    >
+      <OfflineReadiness />
     </SettingsSection>
 
     <SettingsSection id="trips" title="Trips" description="Each trip keeps its own budget and expenses. The selected trip drives the dashboard, expenses and reports.">

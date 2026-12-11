@@ -22,6 +22,21 @@
   html {
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* Grid items default to min-width: auto, so one long number or chart could push a
+     whole card wider than a phone screen. Let them shrink and truncate instead. */
+  .grid > * {
+    min-width: 0;
+  }
+  /* No 300 ms double-tap-zoom delay on buttons and links. */
+  button,
+  a,
+  label,
+  select,
+  input {
+    touch-action: manipulation;
   }
   body {
     @apply bg-midnight text-cloud antialiased;
@@ -72,7 +87,7 @@
     @apply inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-navy-2 hover:text-cloud;
   }
   .input {
-    @apply h-11 w-full rounded-xl border border-line bg-midnight px-3 text-sm text-cloud transition-colors placeholder:text-muted/60 hover:border-muted/40 focus:border-electric focus:ring-2 focus:ring-electric/25 focus:outline-none disabled:opacity-50;
+    @apply h-11 w-full rounded-xl border border-line bg-midnight px-3 text-base text-cloud sm:text-sm transition-colors placeholder:text-muted/60 hover:border-muted/40 focus:border-electric focus:ring-2 focus:ring-electric/25 focus:outline-none disabled:opacity-50;
   }
   .label {
     @apply mb-1.5 block text-xs font-medium text-muted;

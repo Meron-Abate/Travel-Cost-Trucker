@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PendingRatesBanner from '@/components/expenses/PendingRatesBanner.vue'
 import { computed } from 'vue'
 import type { CurrencyCode } from '@/types'
 import type { ResolvedRate } from '@/services/conversion'
@@ -125,6 +126,7 @@ const categories = computed(() =>
 <template>
   <div class="space-y-5">
     <SampleDataBanner v-if="trip.isSample" />
+    <PendingRatesBanner />
 
     <!-- Trip pass: destination, dates, money route, countdown + quick actions -->
     <TripPass :trip="trip" :days-elapsed="summary.daysElapsed" :days-total="summary.daysTotal" />

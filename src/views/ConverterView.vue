@@ -104,7 +104,7 @@ function addAsExpense() {
       <!-- Converter -->
       <section class="card p-5 sm:p-6 lg:col-span-3">
         <label for="conv-amount" class="label">Amount</label>
-        <div class="grid grid-cols-[1fr_7.5rem] gap-2">
+        <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_7.5rem]">
           <input
             id="conv-amount"
             v-model="amountText"
@@ -124,7 +124,7 @@ function addAsExpense() {
           <div class="h-px flex-1 bg-line" />
         </div>
 
-        <div class="grid grid-cols-[1fr_7.5rem] gap-2">
+        <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_7.5rem]">
           <div class="flex h-14 min-w-0 items-center rounded-xl border border-line bg-midnight/50 px-3" aria-live="polite">
             <span class="num truncate text-2xl font-semibold" :class="result === null ? 'text-muted' : 'text-lime'">
               {{ result !== null ? formatNumber(result, currencyDecimals(to)) : '—' }}

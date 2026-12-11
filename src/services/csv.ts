@@ -30,6 +30,7 @@ export function expensesToCsv(expenses: Expense[]): string {
     'Converted amount',
     'Converted currency',
     'Notes',
+    'Receipt photo',
     'Sample data',
   ]
   const rows = expenses.map((e) => [
@@ -41,11 +42,12 @@ export function expensesToCsv(expenses: Expense[]): string {
     e.amount.toFixed(2),
     e.currency,
     e.rate,
-    e.rateSource,
+    e.ratePending ? 'pending (saved offline)' : e.rateSource,
     e.rateAsOf ?? '',
     e.convertedAmount.toFixed(2),
     e.convertedCurrency,
     e.notes,
+    e.hasReceipt ? 'yes' : 'no',
     e.isSample ? 'yes' : 'no',
   ])
   return toCsv(headers, rows)

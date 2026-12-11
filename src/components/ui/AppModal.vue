@@ -19,7 +19,10 @@ watch(
       document.addEventListener('keydown', onKey)
       document.body.style.overflow = 'hidden'
       await nextTick()
-      const first = panel.value?.querySelector<HTMLElement>('[autofocus], input, select, textarea, button')
+      // On phones, focusing a field would pop the keyboard over half the sheet before the
+      // user has seen it (and hide the receipt scan buttons). Focus the dialog itself there.
+      const touch = window.matchMedia('(pointer: coarse)').matches
+      const first = touch ? panel.value : panel.value?.querySelector<HTMLElement>('[autofocus], input, select, textarea, button')
       first?.focus({ preventScroll: true })
     } else {
       document.removeEventListener('keydown', onKey)
@@ -46,16 +49,17 @@ onBeforeUnmount(() => {
           role="dialog"
           aria-modal="true"
           :aria-label="title"
-          class="relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-line bg-navy shadow-2xl sm:rounded-2xl"
+          tabindex="-1"
+          class="relative flex max-h-[92dvh] w-full min-w-0 flex-col outline-none rounded-t-2xl border border-line bg-navy shadow-2xl sm:rounded-2xl"
           :class="width === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-lg'"
         >
-          <header class="flex items-center justify-between border-b border-line px-5 py-4">
+          <header class="flex items-center justify-between border-b border-line px-4 py-3 sm:px-5 sm:py-4">
             <h2 class="text-base font-semibold">{{ title }}</h2>
             <button type="button" class="icon-btn -mr-2" aria-label="Close" @click="emit('close')">
               <AppIcon name="close" />
             </button>
           </header>
-          <div class="overflow-y-auto px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div class="overflow-y-auto overscroll-contain px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-5">
             <slot />
           </div>
         </div>

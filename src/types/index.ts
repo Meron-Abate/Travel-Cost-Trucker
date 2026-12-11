@@ -71,9 +71,26 @@ export interface Expense {
   convertedAmount: number
   convertedCurrency: CurrencyCode
   notes: string
+  /**
+   * Saved while offline without a confirmed online rate. The amount was converted with the
+   * last saved online rate (or not at all, `rate` 0, if there was none) and is re-converted
+   * with the live online rate as soon as the device is back online.
+   */
+  ratePending?: boolean
+  /** A receipt photo is stored for this expense (the `receipts` store, keyed by expense id). */
+  hasReceipt?: boolean
   isSample: boolean
   createdAt: string
   updatedAt: string
+}
+
+/** Receipt photo kept on the device next to its expense. */
+export interface ReceiptPhoto {
+  /** Same as the expense id. */
+  id: string
+  tripId: string
+  blob: Blob
+  createdAt: string
 }
 
 export type ExpenseInput = Omit<Expense, 'id' | 'createdAt' | 'updatedAt' | 'convertedAmount'>

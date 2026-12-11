@@ -11,6 +11,8 @@ import { useExpensesStore } from './stores/expenses'
 import { useRatesStore } from './stores/rates'
 import { usePlansStore } from './stores/plans'
 import { applyThemeFromSettings } from './composables/useTheme'
+import { startPendingRateSync } from './services/pendingRateSync'
+import { autoPrepareScanner } from './services/receiptScanner'
 
 async function start() {
   const app = createApp(App)
@@ -29,8 +31,11 @@ async function start() {
   await router.isReady()
   app.mount('#app')
 
-  void rates.refreshIfStale()
+  // Refresh first, then convert anything saved offline (they share the one rate download).
+  void rates.refreshIfStale().then(startPendingRateSync)
   registerSW({ immediate: true })
+  // Download the receipt scanner in the background, so it already works on the trip without internet.
+  setTimeout(() => void autoPrepareScanner(), 15_000)
 }
 
 start().catch((err) => {

@@ -1,4 +1,4 @@
-import type { CustomRate, Expense, OnlineRateSnapshot, PlanItem, Settings, Trip } from '@/types'
+import type { CustomRate, Expense, OnlineRateSnapshot, PlanItem, ReceiptPhoto, Settings, Trip } from '@/types'
 import { getDb, plain } from './database'
 
 export const tripRepo = {
@@ -8,10 +8,10 @@ export const tripRepo = {
   async put(trip: Trip): Promise<void> {
     await (await getDb()).put('trips', plain(trip))
   },
-  /** Deletes the trip with all of its expenses and plans in one transaction. */
+  /** Deletes the trip with all of its expenses, plans and receipt photos in one transaction. */
   async remove(tripId: string): Promise<void> {
     const db = await getDb()
-    const tx = db.transaction(['trips', 'expenses', 'plans'], 'readwrite')
+    const tx = db.transaction(['trips', 'expenses', 'plans', 'receipts'], 'readwrite')
     await tx.objectStore('trips').delete(tripId)
     let cursor = await tx.objectStore('expenses').index('byTrip').openCursor(tripId)
     while (cursor) {
@@ -22,6 +22,11 @@ export const tripRepo = {
     while (planCursor) {
       await planCursor.delete()
       planCursor = await planCursor.continue()
+    }
+    let receiptCursor = await tx.objectStore('receipts').index('byTrip').openCursor(tripId)
+    while (receiptCursor) {
+      await receiptCursor.delete()
+      receiptCursor = await receiptCursor.continue()
     }
     await tx.done
   },
@@ -38,8 +43,23 @@ export const expenseRepo = {
     const tx = (await getDb()).transaction('expenses', 'readwrite')
     await Promise.all([...expenses.map((e) => tx.store.put(plain(e))), tx.done])
   },
+  /** Deletes the expense together with its receipt photo. */
   async remove(id: string): Promise<void> {
-    await (await getDb()).delete('expenses', id)
+    const tx = (await getDb()).transaction(['expenses', 'receipts'], 'readwrite')
+    await Promise.all([tx.objectStore('expenses').delete(id), tx.objectStore('receipts').delete(id), tx.done])
+  },
+}
+
+/** Receipt photos hold a Blob, so they are stored as-is (not through `plain()`). */
+export const receiptRepo = {
+  async get(expenseId: string): Promise<ReceiptPhoto | undefined> {
+    return (await getDb()).get('receipts', expenseId)
+  },
+  async put(expenseId: string, tripId: string, blob: Blob): Promise<void> {
+    await (await getDb()).put('receipts', { id: expenseId, tripId, blob, createdAt: new Date().toISOString() })
+  },
+  async remove(expenseId: string): Promise<void> {
+    await (await getDb()).delete('receipts', expenseId)
   },
 }
 
@@ -92,7 +112,7 @@ export const planRepo = {
 
 export async function clearAllData(): Promise<void> {
   const db = await getDb()
-  const stores = ['trips', 'expenses', 'customRates', 'rateSnapshots', 'settings', 'plans'] as const
+  const stores = ['trips', 'expenses', 'customRates', 'rateSnapshots', 'settings', 'plans', 'receipts'] as const
   const tx = db.transaction([...stores], 'readwrite')
   await Promise.all([...stores.map((s) => tx.objectStore(s).clear()), tx.done])
 }

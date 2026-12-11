@@ -1,9 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { expenseRepo } from '@/db/repositories'
-import { buildExpense, validateExpenseInput } from '@/services/expenses'
+import { buildExpense, settlePendingExpense, validateExpenseInput } from '@/services/expenses'
 import { sortByDateDesc } from '@/services/reports'
-import type { Expense, ExpenseInput } from '@/types'
+import type { Expense, ExpenseInput, OnlineRateSnapshot } from '@/types'
 import { useSettingsStore } from './settings'
 
 export const useExpensesStore = defineStore('expenses', () => {
@@ -14,6 +14,10 @@ export const useExpensesStore = defineStore('expenses', () => {
   const current = computed(() =>
     sortByDateDesc(expenses.value.filter((e) => e.tripId === settings.currentTripId)),
   )
+
+  /** Expenses of the selected trip saved offline and still waiting for the live online rate. */
+  const currentPending = computed(() => current.value.filter((e) => e.ratePending))
+  const hasPending = computed(() => expenses.value.some((e) => e.ratePending))
 
   function forTrip(tripId: string) {
     return expenses.value.filter((e) => e.tripId === tripId)
@@ -47,6 +51,16 @@ export const useExpensesStore = defineStore('expenses', () => {
     return expense
   }
 
+  /** Re-convert every offline expense with a freshly downloaded online snapshot. Returns how many changed. */
+  async function settlePendingRates(snapshot: OnlineRateSnapshot): Promise<number> {
+    const settled = expenses.value.map((e) => settlePendingExpense(e, snapshot)).filter((e): e is Expense => e !== null)
+    if (!settled.length) return 0
+    await expenseRepo.putMany(settled)
+    const byNewId = new Map(settled.map((e) => [e.id, e]))
+    expenses.value = expenses.value.map((e) => byNewId.get(e.id) ?? e)
+    return settled.length
+  }
+
   async function deleteExpense(id: string) {
     await expenseRepo.remove(id)
     expenses.value = expenses.value.filter((e) => e.id !== id)
@@ -69,12 +83,15 @@ export const useExpensesStore = defineStore('expenses', () => {
   return {
     expenses,
     current,
+    currentPending,
+    hasPending,
     forTrip,
     byId,
     load,
     addExpense,
     updateExpense,
     deleteExpense,
+    settlePendingRates,
     removeSampleExpenses,
     addToMemory,
     dropTripFromMemory,

@@ -12,6 +12,8 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import RateBadge from '@/components/ui/RateBadge.vue'
 import SegmentedControl from '@/components/ui/SegmentedControl.vue'
+import type { ScanResult } from '@/services/receiptScanner'
+import ReceiptCapture from './ReceiptCapture.vue'
 
 const props = defineProps<{
   trip: Trip
@@ -22,7 +24,12 @@ const props = defineProps<{
   busy?: boolean
 }>()
 const emit = defineEmits<{
-  submit: [input: ExpenseInput, saveCustom: { from: CurrencyCode; to: CurrencyCode; rate: number } | null]
+  submit: [
+    input: ExpenseInput,
+    saveCustom: { from: CurrencyCode; to: CurrencyCode; rate: number } | null,
+    /** undefined = unchanged, Blob = store this photo, null = remove the stored photo. */
+    receipt: Blob | null | undefined,
+  ]
   cancel: []
   delete: []
 }>()
@@ -44,6 +51,7 @@ const dateTime = ref(ex?.dateTime ?? toLocalDateTime())
 const paymentMethod = ref<PaymentMethod>(ex?.paymentMethod ?? props.lastExpense?.paymentMethod ?? 'cash')
 const notes = ref(ex?.notes ?? '')
 const showNotes = ref(!!ex?.notes)
+const receipt = ref<Blob | null | undefined>(undefined)
 
 // --- Exchange rate state -------------------------------------------------
 const rateChoice = ref<RateChoice>(
@@ -109,7 +117,10 @@ function applyCurrentRate(allowFallback = false) {
 
 if (ex) {
   // Editing: show the stored rate exactly as it was captured.
-  if (ex.rateSource !== 'same') setRateText(ex.rate)
+  if (ex.rateSource !== 'same') {
+    if (ex.rate > 0) setRateText(ex.rate)
+    else rateMissing.value = true
+  }
 } else {
   applyCurrentRate(true)
 }
@@ -130,8 +141,34 @@ function flipDirection() {
   if (v && v > 0) rateText.value = String(normalizeRate(1 / v))
 }
 
+// --- Offline: wait for the live online rate ---------------------------------
+/**
+ * The online rate on screen was not downloaded in this session (offline, or Wi-Fi without
+ * internet), so it may be old, or there is none at all.
+ */
+const onlyStoredOnlineRate = computed(
+  () => needsConversion.value && rateChoice.value === 'online' && !rateManual.value && rates.onlineStatus !== 'live',
+)
+/** New expenses wait for the live rate by default; an edited one keeps what it had. */
+const waitForLiveRate = ref(ex ? !!ex.ratePending : true)
+const pending = computed(() => onlyStoredOnlineRate.value && (waitForLiveRate.value || rateMissing.value))
+
+// Online but this session has no fresh rate yet: fetch it now, so the expense gets the live
+// rate directly. Only if that fails (no real internet) does it wait as "pending".
+if (!ex && navigator.onLine && rates.onlineStatus !== 'live') {
+  void rates.refresh().then((ok) => {
+    if (ok && !rateManual.value && rateChoice.value === 'online') applyCurrentRate(false)
+  })
+}
+
 const rateHint = computed(() => {
   if (!needsConversion.value) return null
+  if (pending.value && rates.refreshing) return 'Checking for the live online rate…'
+  if (pending.value) {
+    return rateMissing.value
+      ? 'No online rate on this device yet. The expense is saved now and converted automatically when you are back online.'
+      : `Using the last saved online rate (${rateAsOf.value ? formatTimestamp(rateAsOf.value) : 'earlier'}) for now. It switches to the live online rate when you are back online.`
+  }
   if (rateMissing.value) {
     return rateChoice.value === 'custom'
       ? `No custom rate saved for ${currency.value} → ${target}. Enter the rate you got.`
@@ -152,12 +189,20 @@ const input = computed<ExpenseInput>(() => ({
   dateTime: dateTime.value,
   paymentMethod: paymentMethod.value,
   rate: effectiveRate.value ?? 0,
-  rateSource: needsConversion.value ? rateSource.value : 'same',
+  rateSource: !needsConversion.value ? 'same' : pending.value ? 'online' : rateSource.value,
   rateAsOf: needsConversion.value ? rateAsOf.value : null,
   convertedCurrency: target,
   notes: notes.value,
+  ratePending: pending.value,
+  hasReceipt: receipt.value instanceof Blob || (receipt.value === undefined && !!ex?.hasReceipt),
   isSample: ex?.isSample ?? props.trip.isSample,
 }))
+
+function applyScan(r: ScanResult) {
+  if (r.currency && r.currency !== currency.value) currency.value = r.currency
+  if (r.amount !== null) amountText.value = String(r.amount)
+  if (!description.value.trim() && r.merchant) description.value = r.merchant.slice(0, 120)
+}
 
 const errors = computed(() => validateExpenseInput(input.value).errors)
 
@@ -171,16 +216,25 @@ function submit() {
         ? { from: target, to: currency.value, rate: v }
         : { from: currency.value, to: target, rate: v }
       : null
-  emit('submit', input.value, custom)
+  emit('submit', input.value, custom, receipt.value)
 }
 </script>
 
 <template>
   <form class="space-y-5" novalidate @submit.prevent="submit">
+    <!-- Receipt: photo + on-device reading of the total -->
+    <ReceiptCapture
+      v-model="receipt"
+      :expense-id="ex?.id ?? null"
+      :has-stored="!!ex?.hasReceipt"
+      @scanned="applyScan"
+      @pick="(a) => (amountText = String(a))"
+    />
+
     <!-- Amount -->
     <div>
       <label for="exp-amount" class="label">Amount</label>
-      <div class="grid grid-cols-[1fr_7.5rem] gap-2">
+      <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_7.5rem]">
         <input
           id="exp-amount"
           v-model="amountText"
@@ -225,20 +279,29 @@ function submit() {
         </button>
       </div>
       <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-        <RateBadge v-if="!rateMissing" :kind="rateSource" />
-        <span :class="{ 'text-warn': rateMissing }">{{ rateHint }}</span>
+        <span v-if="pending" class="inline-flex items-center gap-1 rounded-md bg-warn/10 px-1.5 py-0.5 font-medium text-warn">
+          <AppIcon name="clock" :size="12" /> Waiting for online rate
+        </span>
+        <RateBadge v-else-if="!rateMissing" :kind="rateSource" />
+        <span :class="{ 'text-warn': rateMissing && !pending }">{{ rateHint }}</span>
         <button v-if="ex || rateManual" type="button" class="font-medium text-electric hover:text-cloud" @click="applyCurrentRate(false)">
           Use current {{ rateChoice }} rate
         </button>
       </div>
+      <label v-if="onlyStoredOnlineRate && !rateMissing" class="mt-2 flex items-center gap-2 text-xs text-muted">
+        <input v-model="waitForLiveRate" type="checkbox" class="size-4 accent-lime" />
+        Update to the live online rate when I'm back online
+      </label>
       <label v-if="rateManual && effectiveRate" class="mt-2 flex items-center gap-2 text-xs text-muted">
         <input v-model="saveAsCustom" type="checkbox" class="size-4 accent-lime" />
         Save as my custom rate for {{ fromLabel }} → {{ toLabel }}
       </label>
       <p v-if="submitted && errors.rate" class="field-error">{{ errors.rate }}</p>
       <div class="mt-3 flex items-baseline justify-between border-t border-line pt-3">
-        <span class="text-xs text-muted">Recorded as</span>
-        <span class="num text-lg font-semibold">{{ converted !== null ? formatMoney(converted, target) : '—' }}</span>
+        <span class="text-xs text-muted">{{ pending ? 'Recorded for now as' : 'Recorded as' }}</span>
+        <span v-if="converted !== null" class="num text-lg font-semibold">{{ pending ? '≈ ' : '' }}{{ formatMoney(converted, target) }}</span>
+        <span v-else-if="pending && rateMissing && amount" class="text-sm font-medium text-warn">Converted when online</span>
+        <span v-else class="num text-lg font-semibold">—</span>
       </div>
     </div>
 
