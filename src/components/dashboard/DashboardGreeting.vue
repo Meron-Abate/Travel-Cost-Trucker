@@ -11,7 +11,8 @@ const settings = useSettingsStore()
 const hello = computed(() => {
   const h = new Date().getHours()
   const part = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-  const name = settings.settings.displayName.trim()
+  // First name only: "Meron Abate" → "Good evening, Meron!"
+  const name = settings.settings.displayName.trim().split(/\s+/)[0] ?? ''
   return name ? `${part}, ${name}!` : `${part}!`
 })
 

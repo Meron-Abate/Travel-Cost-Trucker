@@ -6,6 +6,7 @@ import { useUiStore } from '@/stores/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import SunsetFlight from './SunsetFlight.vue'
 import FlightPlane from './FlightPlane.vue'
+import DayCity from './DayCity.vue'
 
 /** Trip hero over a sunset flight: destination, dates, currency route, day counter and quick actions. */
 const props = defineProps<{ trip: Trip; daysElapsed: number; daysTotal: number }>()
@@ -26,13 +27,16 @@ const local = computed(() => props.trip.localCurrency ?? props.trip.currency)
 
 <template>
   <section class="relative isolate overflow-hidden rounded-3xl border border-white/10 text-white shadow-[0_24px_60px_-24px_rgb(0_0_0/0.9)]">
-    <SunsetFlight class="absolute inset-0 -z-10 size-full" />
+    <!-- Night: sunset flight. Day: a blue sky over the city. -->
+    <SunsetFlight class="night-only absolute inset-0 -z-10 size-full" />
+    <DayCity class="day-only absolute inset-0 -z-10 size-full" />
     <!-- The plane: centre-right on wide cards (clear of the day counter), lower right on phones -->
     <FlightPlane
-      class="pointer-events-none absolute -z-10 top-[24%] -right-[14%] w-[86%] sm:top-[16%] sm:right-[20%] sm:w-[46%] lg:right-[22%] lg:w-[40%]"
+      class="night-only pointer-events-none absolute -z-10 top-[24%] -right-[14%] w-[86%] sm:top-[16%] sm:right-[20%] sm:w-[46%] lg:right-[22%] lg:w-[40%]"
     />
     <!-- Darker on the left so the text stays readable over the sky -->
-    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#07101f]/85 via-[#07101f]/35 to-transparent" aria-hidden="true" />
+    <div class="night-only absolute inset-0 -z-10 bg-gradient-to-r from-[#07101f]/85 via-[#07101f]/35 to-transparent" aria-hidden="true" />
+    <div class="day-only absolute inset-0 -z-10 bg-gradient-to-r from-[#164fae]/75 via-[#1f63d1]/25 to-transparent" aria-hidden="true" />
 
     <div class="flex min-h-56 flex-col p-5 sm:min-h-64 sm:p-7">
       <div class="flex items-start justify-between gap-3">
@@ -48,7 +52,7 @@ const local = computed(() => props.trip.localCurrency ?? props.trip.currency)
           </span>
         </div>
         <!-- Day counter -->
-        <div class="rounded-2xl border border-white/15 bg-black/25 px-3.5 py-2 text-right backdrop-blur-md">
+        <div class="hero-glass rounded-2xl px-3.5 py-2 text-right backdrop-blur-md">
           <p class="num text-2xl leading-none font-bold tracking-tight">{{ countdown.big }}</p>
           <p class="mt-1 text-[11px] font-medium text-white/80">{{ countdown.small }}</p>
         </div>
@@ -74,12 +78,12 @@ const local = computed(() => props.trip.localCurrency ?? props.trip.currency)
             <button type="button" class="btn btn-primary h-10 px-4" @click="ui.openNewExpense()">
               <AppIcon name="plus" :size="16" /> Expense
             </button>
-            <RouterLink to="/plans" class="btn h-10 border border-white/25 bg-black/25 px-3.5 text-white backdrop-blur-md hover:bg-black/40">
+            <RouterLink to="/plans" class="hero-ghost btn h-10 px-3.5 backdrop-blur-md">
               <AppIcon name="calendar" :size="16" /> <span>Plans</span>
             </RouterLink>
             <RouterLink
               to="/convert"
-              class="btn h-10 border border-white/25 bg-black/25 px-3 text-white backdrop-blur-md hover:bg-black/40"
+              class="hero-ghost btn h-10 px-3 backdrop-blur-md"
               aria-label="Convert currency"
             >
               <AppIcon name="convert" :size="16" />

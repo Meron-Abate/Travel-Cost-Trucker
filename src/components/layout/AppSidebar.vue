@@ -1,9 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { NAV_ITEMS } from '@/constants/navigation'
+import { useSettingsStore } from '@/stores/settings'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BrandMark from './BrandMark.vue'
 import RateStatusLine from './RateStatusLine.vue'
 import ScenicScene from './ScenicScene.vue'
+import DayScene from './DayScene.vue'
+
+const settings = useSettingsStore()
+const name = computed(() => settings.settings.displayName.trim())
 </script>
 
 <template>
@@ -24,11 +30,29 @@ import ScenicScene from './ScenicScene.vue'
       </RouterLink>
     </nav>
 
-    <!-- Dusk landscape behind the status box -->
-    <ScenicScene class="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full" />
+    <!-- Scenery fills the free space: dusk lake at night, a plane over the city by day -->
+    <div class="relative -mx-3 mt-4 min-h-0 flex-1 [mask-image:linear-gradient(to_bottom,transparent,black_10%,black_72%,transparent)]" aria-hidden="true">
+      <ScenicScene class="night-only absolute inset-x-0 bottom-0 h-full max-h-80 w-full" />
+      <DayScene class="day-only absolute inset-x-0 bottom-0 h-full max-h-80 w-full" />
+    </div>
 
-    <div class="relative z-10 mt-auto rounded-2xl border border-white/[0.08] bg-midnight/55 p-3 backdrop-blur-md">
+    <div class="relative z-10 px-2 pt-3">
+      <p class="text-sm font-semibold">Dream. Plan. Travel.</p>
+      <p class="text-[11px] text-muted">Track your journey, your way.</p>
+    </div>
+    <div class="relative z-10 mt-3 rounded-2xl border border-white/[0.08] bg-midnight/55 p-3 backdrop-blur-md">
       <RateStatusLine />
     </div>
+    <RouterLink
+      to="/settings"
+      class="relative z-10 mt-2 flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm hover:bg-white/[0.04]"
+      :aria-label="name ? `${name}: settings` : 'Add your name in Settings'"
+    >
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1b3a6b] text-xs font-bold text-white">
+        {{ name ? name.charAt(0).toUpperCase() : '?' }}
+      </span>
+      <span class="min-w-0 flex-1 truncate font-medium" :class="{ 'text-muted': !name }">{{ name || 'Add your name' }}</span>
+      <AppIcon name="chevronRight" :size="16" class="shrink-0 text-muted" />
+    </RouterLink>
   </aside>
 </template>

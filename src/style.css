@@ -130,6 +130,32 @@
   .chip-active {
     @apply border-electric/60 bg-electric/10 text-cloud;
   }
+  /* Icon tiles in card headers: lime at night, blue by day */
+  .tile-accent {
+    @apply bg-lime/15 text-lime;
+  }
+  /* Current tab in the bottom bar */
+  .tab-active {
+    @apply text-lime;
+  }
+  .tab-active .tab-pill {
+    @apply bg-lime/15;
+  }
+  /* The coach's headline lightbulb: amber at night, blue by day */
+  .tile-bulb {
+    @apply bg-warn/15 text-warn;
+  }
+  /* Secondary buttons on the trip card's picture */
+  .hero-ghost {
+    @apply border border-white/25 bg-black/25 text-white hover:bg-black/40;
+  }
+  .hero-glass {
+    @apply border border-white/15 bg-black/25 text-white;
+  }
+  /* Artwork shown in only one theme */
+  .day-only {
+    display: none;
+  }
   /* Current page in the sidebar */
   .nav-active {
     color: var(--color-lime);
@@ -162,49 +188,102 @@
    ------------------------------------------------------------------ */
 html.theme-bright {
   color-scheme: light;
-  --color-midnight: #eef4fa; /* page & input background */
+  --color-midnight: #eaf3fd; /* page & input background */
   --color-navy: #ffffff; /* cards */
-  --color-navy-2: #edf3f9; /* raised / hover surfaces */
-  --color-line: #d9e3ee;
-  --color-cloud: #0f1b2d; /* main text */
-  --color-muted: #5a6b82;
-  --color-electric: #1597d5;
+  --color-navy-2: #edf4fc; /* raised / hover surfaces */
+  --color-line: #dbe6f3;
+  --color-cloud: #0d1b33; /* main text */
+  --color-muted: #5a6b85;
+  --color-electric: #1f6fe5; /* day accent: clear sky blue */
   --color-warn: #b87100;
   --color-danger: #d9463f;
   --color-accent: #16a34a;
 }
 html.theme-bright body {
-  background-color: #eef4fa;
+  background-color: #eaf3fd;
   background-image:
-    radial-gradient(55rem 28rem at 90% -8%, rgb(125 211 252 / 0.45), transparent 62%),
-    radial-gradient(38rem 26rem at -8% 22%, rgb(253 186 116 / 0.22), transparent 62%),
-    radial-gradient(50rem 30rem at 40% 115%, rgb(94 234 212 / 0.2), transparent 62%);
+    radial-gradient(60rem 30rem at 85% -10%, rgb(147 197 253 / 0.55), transparent 62%),
+    radial-gradient(40rem 26rem at -5% 30%, rgb(255 255 255 / 0.9), transparent 62%),
+    radial-gradient(50rem 30rem at 50% 115%, rgb(191 219 254 / 0.6), transparent 62%),
+    url('/globe-lines.svg');
+}
+html.theme-bright .night-only {
+  display: none;
+}
+html.theme-bright .day-only {
+  display: block;
+}
+html.theme-bright .btn-primary {
+  background-color: #1f6fe5;
+  color: #ffffff;
+  box-shadow: 0 10px 22px -12px rgb(31 111 229 / 0.9);
+}
+html.theme-bright .btn-primary:hover {
+  background-color: #1a62cc;
+}
+html.theme-bright .tile-accent {
+  background-color: rgb(31 111 229 / 0.1);
+  color: #1f6fe5;
+}
+html.theme-bright .tab-active {
+  color: #1f6fe5;
+}
+html.theme-bright .tab-active .tab-pill {
+  background-color: rgb(31 111 229 / 0.12);
+}
+html.theme-bright .sidebar {
+  background-color: rgb(255 255 255 / 0.72);
+  border-color: rgb(255 255 255 / 0.9);
+  box-shadow: 0 20px 50px -24px rgb(31 111 229 / 0.35);
 }
 html.theme-bright input[type='date'],
 html.theme-bright input[type='datetime-local'] {
   color-scheme: light;
 }
 html.theme-bright .card {
-  border-color: rgb(217 227 238 / 0.9);
-  background-color: rgb(255 255 255 / 0.86);
-  box-shadow: 0 10px 30px -16px rgb(21 151 213 / 0.35);
+  border-color: rgb(255 255 255 / 0.95);
+  background-color: rgb(255 255 255 / 0.78);
+  box-shadow:
+    0 12px 32px -18px rgb(31 111 229 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
 }
 html.theme-bright .text-lime {
   color: #15803d;
 }
 html.theme-bright .text-electric {
-  color: #0a74ad;
+  color: #1b63d6;
 }
 html.theme-bright .bg-lime\/15,
 html.theme-bright .bg-lime\/12 {
   background-color: rgb(34 197 94 / 0.14);
 }
 html.theme-bright .nav-active {
-  color: #166534;
-  background: linear-gradient(90deg, rgb(34 197 94 / 0.16), rgb(34 197 94 / 0.05));
-  box-shadow: inset 0 0 0 1px rgb(34 197 94 / 0.3);
+  color: #1f6fe5;
+  background: linear-gradient(90deg, rgb(31 111 229 / 0.14), rgb(31 111 229 / 0.06));
+  box-shadow: inset 0 0 0 1px rgb(31 111 229 / 0.12);
 }
 html.theme-bright #top-search {
-  border-color: var(--color-line);
-  background-color: rgb(255 255 255 / 0.8);
+  border-color: rgb(255 255 255 / 0.95);
+  background-color: rgb(255 255 255 / 0.85);
+  box-shadow: 0 8px 24px -16px rgb(31 111 229 / 0.4);
+}
+html.theme-bright .tile-bulb {
+  background-color: rgb(31 111 229 / 0.1);
+  color: #1f6fe5;
+}
+html.theme-bright .hero-ghost {
+  border-color: rgb(255 255 255 / 0.9);
+  background-color: rgb(255 255 255 / 0.92);
+  color: #0d1b33;
+}
+html.theme-bright .hero-ghost:hover {
+  background-color: #ffffff;
+}
+html.theme-bright .hero-glass {
+  border-color: rgb(255 255 255 / 0.9);
+  background-color: rgb(255 255 255 / 0.88);
+  color: #0d1b33;
+}
+html.theme-bright .hero-glass p:last-child {
+  color: #5a6b85;
 }

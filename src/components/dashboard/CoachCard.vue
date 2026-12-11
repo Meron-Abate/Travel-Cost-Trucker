@@ -94,7 +94,7 @@ function actionLabel(tip: CoachTip): string | null {
 <template>
   <section v-if="enabled && tips.length" class="card p-4 sm:p-5" aria-labelledby="coach-title">
     <div class="mb-3 flex items-center gap-3">
-      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 text-lime">
+      <span class="tile-accent flex size-10 shrink-0 items-center justify-center rounded-xl">
         <AppIcon name="barChart" :size="18" />
       </span>
       <div class="min-w-0 flex-1">
@@ -116,7 +116,7 @@ function actionLabel(tip: CoachTip): string | null {
       <li v-for="(tip, i) in shown" :key="tip.id" class="flex gap-3 rounded-2xl border border-white/[0.05] bg-midnight/45 p-3">
         <span
           class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl"
-          :class="i === 0 && tip.tone === 'good' ? 'bg-warn/15 text-warn' : [TONE[tip.tone].ring, TONE[tip.tone].color]"
+          :class="i === 0 && tip.tone === 'good' ? 'tile-bulb' : [TONE[tip.tone].ring, TONE[tip.tone].color]"
         >
           <AppIcon :name="i === 0 && tip.tone === 'good' ? 'lightbulb' : TONE[tip.tone].icon" :size="17" />
         </span>

@@ -19,11 +19,11 @@ import AppIcon from '@/components/ui/AppIcon.vue'
         <a
           :href="href"
           class="flex h-16 flex-col items-center justify-center gap-1 text-[10.5px] font-medium"
-          :class="isActive ? 'text-lime' : 'text-muted'"
+          :class="isActive ? 'tab-active' : 'text-muted'"
           :aria-current="isActive ? 'page' : undefined"
           @click="navigate"
         >
-          <span class="flex h-7 w-11 items-center justify-center rounded-full transition-colors" :class="{ 'bg-lime/15': isActive }">
+          <span class="tab-pill flex h-7 w-11 items-center justify-center rounded-full transition-colors">
             <AppIcon :name="item.icon" :size="19" />
           </span>
           {{ item.short }}

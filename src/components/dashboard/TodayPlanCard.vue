@@ -111,7 +111,7 @@ async function remove(p: PlanItem) {
 <template>
   <section v-if="show" class="card p-4 sm:p-5" aria-labelledby="today-plan-title">
     <div class="mb-3 flex items-center gap-3">
-      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 text-lime">
+      <span class="tile-accent flex size-10 shrink-0 items-center justify-center rounded-xl">
         <AppIcon name="briefcase" :size="18" />
       </span>
       <div class="min-w-0 flex-1">
