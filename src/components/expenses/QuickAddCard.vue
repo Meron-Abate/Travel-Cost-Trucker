@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useVoiceInput, voiceErrorMessage } from '@/composables/useVoiceInput'
 import { useOnline } from '@/composables/useOnline'
 import { normalizeSpoken } from '@/services/spokenEntry'
@@ -27,6 +28,22 @@ const recorder = useNewExpense()
 
 const text = ref('')
 const busy = ref(false)
+const route = useRoute()
+const router = useRouter()
+
+/**
+ * "/dashboard?add=taxi 35 aed" (from an agent's add_link) fills the line in; nothing is saved
+ * until the traveller taps Add. The query is removed so a reload does not fill it again.
+ */
+onMounted(async () => {
+  const add = route.query.add
+  if (typeof add !== 'string' || !add.trim()) return
+  const { add: _drop, ...rest } = route.query
+  void router.replace({ query: rest })
+  text.value = add.trim().slice(0, 300)
+  await nextTick()
+  document.getElementById('quick-add')?.focus()
+})
 const trip = computed(() => trips.currentTrip)
 const defaultCurrency = computed<CurrencyCode>(
   () => expenses.current[0]?.currency ?? trip.value?.localCurrency ?? trip.value?.currency ?? 'USD',

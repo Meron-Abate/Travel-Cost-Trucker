@@ -30,6 +30,30 @@ npm run preview    # serve the production build (needed to test offline/PWA)
 - **Budget coach** (Settings → Budget coach, on by default): a dashboard card with advice worked out on the device from the trip's own numbers. There is no AI service, so it is free, private and works offline. It projects the end-of-trip total from the day-to-day pace (flights, hotel and purchases over 4× your typical expense count as one-offs), gives a daily limit in the budget and local currency, flags a day over the limit, names the category to cut with a concrete saving idea, sets money aside for open plans (with reminders for plans due today or tomorrow, and nice-to-have plans to skip), and suggests a tidy new budget that can be applied in one tap. Right after an expense that causes a new warning, a toast points to the coach. Rules live in `src/services/coach.ts` (unit-tested).
 - **Sample data** (Settings → Sample data) is flagged `isSample`, carries a **Sample** badge everywhere, and can be removed in one click.
 
+## Use it from an AI agent (MCP)
+
+Travel Ledger has an optional [MCP](https://modelcontextprotocol.io) server at
+`https://travel-ledger-beige.vercel.app/api/mcp` (Streamable HTTP, no login).
+It stores nothing: your data stays in your browser, and the agent passes the trip and
+expenses it needs in each call.
+
+| Tool | What it does |
+| --- | --- |
+| `parse_expenses` | "mentos 20 dirhams and taxi 35 card" → expenses, exactly like Quick Add |
+| `convert_currency` | Converts at the latest online rate (ExchangeRate-API) |
+| `trip_report` | Spent, remaining, daily allowance, top categories and the budget coach tips |
+| `expenses_csv` | The expenses as CSV, in the app's export columns |
+| `add_link` | A link that opens the app with Quick Add filled in; you tap **Add** to save |
+
+Connect it, for example in Claude Code:
+
+```sh
+claude mcp add --transport http travel-ledger https://travel-ledger-beige.vercel.app/api/mcp
+```
+
+The server lives in `src/mcp/` and is bundled into `api/mcp.js` (a Vercel Function) by
+`npm run build:mcp`, which `npm run build` also runs. Commit the regenerated `api/mcp.js`.
+
 ## Architecture
 
 ```
