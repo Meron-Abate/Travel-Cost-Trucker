@@ -10,6 +10,7 @@ import { formatMoney } from '@/services/money'
 import { toDateKey, tripStatus } from '@/services/dates'
 import type { CurrencyCode, Expense, PlanItem } from '@/types'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import ProgressRing from '@/components/ui/ProgressRing.vue'
 
 /**
  * Morning planning: "pc 1000, perfume 300". Each line becomes a plan for today with a budget.
@@ -28,6 +29,8 @@ const today = toDateKey()
 const trip = computed(() => trips.currentTrip)
 const show = computed(() => !!trip.value && tripStatus(trip.value) === 'active')
 const items = computed(() => plans.current.filter((p) => p.plannedDate === today))
+const doneCount = computed(() => items.value.filter((p) => p.done).length)
+const doneShare = computed(() => (items.value.length ? doneCount.value / items.value.length : 0))
 const localCurrency = computed<CurrencyCode>(() => trip.value?.localCurrency ?? trip.value?.currency ?? 'USD')
 
 const greeting = computed(() => {
@@ -107,18 +110,21 @@ async function remove(p: PlanItem) {
 
 <template>
   <section v-if="show" class="card p-4 sm:p-5" aria-labelledby="today-plan-title">
-    <div class="mb-3 flex items-center gap-2.5">
-      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-electric/12 text-electric">
-        <AppIcon name="checklist" :size="16" />
+    <div class="mb-3 flex items-center gap-3">
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 text-lime">
+        <AppIcon name="briefcase" :size="18" />
       </span>
-      <div class="min-w-0">
+      <div class="min-w-0 flex-1">
         <h2 id="today-plan-title" class="text-sm font-semibold">Today's plan</h2>
         <p class="text-[11px] text-muted">
           {{ items.length ? 'Buy these first. You will be warned if you get side-tracked.' : `${greeting}! What will you buy or do today?` }}
         </p>
       </div>
+      <ProgressRing v-if="items.length" :value="doneShare" :label="`${doneCount} of ${items.length} done`" />
+      <RouterLink to="/plans" class="flex shrink-0 items-center gap-1 text-xs font-medium text-cloud/80 hover:text-cloud">
+        View all <AppIcon name="arrowRight" :size="14" />
+      </RouterLink>
     </div>
-
     <ul v-if="items.length" class="mb-3 divide-y divide-line">
       <li v-for="p in items" :key="p.id" class="flex items-center gap-3 py-2">
         <button

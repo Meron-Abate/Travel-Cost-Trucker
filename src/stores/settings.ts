@@ -12,6 +12,7 @@ export function defaultSettings(): Settings {
     equivalentCurrencies: ['USD', 'ETB'],
     dashboardCurrency: 'local',
     appearance: 'night',
+    displayName: '',
     coach: true,
     favoritePairs: [
       { from: 'AED', to: 'ETB' },
@@ -37,6 +38,7 @@ export const useSettingsStore = defineStore('settings', () => {
         ...rest,
         dashboardCurrency: dash === 'home' || dash === 'local' || isCurrencyCode(dash) ? dash : defaults.dashboardCurrency,
         appearance: rest.appearance === 'bright' ? 'bright' : 'night',
+        displayName: typeof rest.displayName === 'string' ? rest.displayName : '',
         converter: { ...defaults.converter, ...rest.converter },
         equivalentCurrencies: (rest.equivalentCurrencies ?? defaults.equivalentCurrencies).filter(isCurrencyCode),
       }

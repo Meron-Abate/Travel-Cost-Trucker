@@ -20,6 +20,8 @@ export interface CoachTip {
   action?: 'raise-budget' | 'plans'
   /** For 'raise-budget': a budget that covers the projected spending and open plans. */
   suggestedBudget?: number
+  /** Forecast share of the budget left at the end (negative when over), for the pace tips. */
+  margin?: number
 }
 
 export interface CoachInput {
@@ -187,6 +189,7 @@ export function coachTips(input: CoachInput): CoachTip[] {
           : `Your plans alone need more than what's left. Drop a plan or raise the budget to ${money(suggested)}.`),
       action: 'raise-budget',
       suggestedBudget: suggested,
+      margin: trip.budget > 0 ? (trip.budget - need) / trip.budget : undefined,
     })
   } else {
     const spare = trip.budget - need
@@ -198,6 +201,7 @@ export function coachTips(input: CoachInput): CoachTip[] {
         `At about ${money(dailyPace)} a day you'll finish around ${money(projected)}` +
         (planNeed ? ` (${money(need)} with your plans)` : '') +
         `, with ~${money(spare)} to spare. You can spend up to ${moneyLocal(Math.max(0, dailyLimit))} a day.`,
+      margin: trip.budget > 0 ? spare / trip.budget : undefined,
     })
   }
 

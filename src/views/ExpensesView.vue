@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import PendingRatesBanner from '@/components/expenses/PendingRatesBanner.vue'
 import QuickAddCard from '@/components/expenses/QuickAddCard.vue'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useCurrentTrip } from '@/composables/useCurrentTrip'
 import { useUiStore } from '@/stores/ui'
 import { filterExpenses, totalConverted } from '@/services/reports'
@@ -18,6 +19,20 @@ const { trip, expenses } = useCurrentTrip()
 
 const filters = ref<ExpenseFilterState>({ search: '', category: '', paymentMethod: '', currency: '', from: '', to: '' })
 const showFilters = ref(false)
+
+// Arriving from the search box: "?q=taxi" filters, "?search=1" opens the search field.
+const route = useRoute()
+watch(
+  () => [route.query.q, route.query.search],
+  ([q, open]) => {
+    if (typeof q === 'string' && q) filters.value = { ...filters.value, search: q }
+    if (q || open) {
+      showFilters.value = true
+      void nextTick(() => document.querySelector<HTMLInputElement>('#expense-search')?.focus())
+    }
+  },
+  { immediate: true },
+)
 const filtering = computed(() => Object.values(filters.value).some((v) => v !== ''))
 
 const filtered = computed(() =>

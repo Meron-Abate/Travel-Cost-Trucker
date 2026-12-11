@@ -81,6 +81,8 @@ describe('budget coach', () => {
     // 2,500 spent; 500/day × 5 more days → 5,000 projected; limit = (10,000 − 2,000) / 6 = 1,333.33
     expect(tips[0]!.body).toContain('ETB 5,000')
     expect(tips[0]!.body).toContain('ETB 1,333 (≈ AED 33.33)')
+    // 5,000 projected of 10,000 → half the budget left
+    expect(tips[0]!.margin).toBeCloseTo(0.5)
   })
 
   it('warns when the pace leads over budget, with a daily limit and a new budget to suggest', () => {
@@ -94,6 +96,7 @@ describe('budget coach', () => {
     expect(pace.body).toContain('ETB 667 (≈ AED 16.67)')
     expect(pace.action).toBe('raise-budget')
     expect(pace.suggestedBudget).toBe(15_800) // 15,000 × 1.05 = 15,750 → tidy 15,800
+    expect(pace.margin).toBeCloseTo(-0.5) // 15,000 needed of 10,000
   })
 
   it('ignores flights and hotel when working out the daily pace', () => {

@@ -9,21 +9,48 @@ import { formatMoney } from '@/services/money'
 const whole = (v: number, c: string) => formatMoney(v, c).replace(/[.,]00$/, '')
 import type { CoachTip, TipTone } from '@/services/coach'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import SparkLine from '@/components/ui/SparkLine.vue'
+import { useCurrentTrip } from '@/composables/useCurrentTrip'
+import { addDays, toDateKey } from '@/services/dates'
 import type { IconName } from '@/components/ui/icons'
 
 const { enabled, tips } = useCoach()
 const trips = useTripsStore()
 const ui = useUiStore()
 const router = useRouter()
+const { trip, expenses } = useCurrentTrip()
+
+/** The coach's forecast as a pill: "+20%" = a fifth of the budget left at the end. */
+function marginPill(tip: CoachTip) {
+  if (tip.margin === undefined) return null
+  const pct = Math.round(tip.margin * 100)
+  return {
+    under: pct >= 0,
+    label: `${pct >= 0 ? '+' : '−'}${Math.abs(pct)}%`,
+    title: pct >= 0 ? `Forecast: ${pct}% of the budget left at the end` : `Forecast: ${-pct}% over the budget`,
+  }
+}
+
+/** Daily spending for the last 7 trip days, for the sparkline. */
+const lastDays = computed(() => {
+  const t = trip.value
+  const end = toDateKey() < t.endDate ? toDateKey() : t.endDate
+  if (end < t.startDate) return []
+  const days: string[] = []
+  for (let d = end; d >= t.startDate && days.length < 7; d = addDays(d, -1)) days.unshift(d)
+  return days.map((d) =>
+    expenses.value.filter((e) => e.dateTime.startsWith(d) && e.convertedCurrency === t.currency).reduce((n, e) => n + e.convertedAmount, 0),
+  )
+})
 const expanded = ref(false)
 
-const shown = computed(() => (expanded.value ? tips.value : tips.value.slice(0, 3)))
+const shown = computed(() => (expanded.value ? tips.value : tips.value.slice(0, 2)))
 const hidden = computed(() => tips.value.length - shown.value.length)
 
 const TONE: Record<TipTone, { icon: IconName; color: string; ring: string }> = {
   alert: { icon: 'alert', color: 'text-danger', ring: 'bg-danger/10' },
   warn: { icon: 'alert', color: 'text-warn', ring: 'bg-warn/10' },
-  info: { icon: 'sparkle', color: 'text-electric', ring: 'bg-electric/10' },
+  info: { icon: 'lightbulb', color: 'text-electric', ring: 'bg-electric/10' },
   good: { icon: 'check', color: 'text-lime', ring: 'bg-lime/12' },
 }
 
@@ -66,20 +93,32 @@ function actionLabel(tip: CoachTip): string | null {
 
 <template>
   <section v-if="enabled && tips.length" class="card p-4 sm:p-5" aria-labelledby="coach-title">
-    <div class="mb-3 flex items-center gap-2.5">
-      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-lime/12 text-lime">
-        <AppIcon name="sparkle" :size="16" />
+    <div class="mb-3 flex items-center gap-3">
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 text-lime">
+        <AppIcon name="barChart" :size="18" />
       </span>
-      <div>
+      <div class="min-w-0 flex-1">
         <h2 id="coach-title" class="text-sm font-semibold">Budget coach</h2>
         <p class="text-[11px] text-muted">From your own numbers · works offline</p>
       </div>
+      <button
+        v-if="hidden > 0 || expanded"
+        type="button"
+        class="flex shrink-0 items-center gap-1 text-xs font-medium text-cloud/80 hover:text-cloud"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        {{ expanded ? 'Show less' : `See all ${tips.length}` }} <AppIcon name="arrowRight" :size="14" :class="{ '-rotate-90': expanded }" />
+      </button>
     </div>
 
     <ul class="space-y-2.5">
-      <li v-for="tip in shown" :key="tip.id" class="flex gap-3 rounded-xl bg-midnight/50 p-3">
-        <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full" :class="[TONE[tip.tone].ring, TONE[tip.tone].color]">
-          <AppIcon :name="TONE[tip.tone].icon" :size="15" />
+      <li v-for="(tip, i) in shown" :key="tip.id" class="flex gap-3 rounded-2xl border border-white/[0.05] bg-midnight/45 p-3">
+        <span
+          class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl"
+          :class="i === 0 && tip.tone === 'good' ? 'bg-warn/15 text-warn' : [TONE[tip.tone].ring, TONE[tip.tone].color]"
+        >
+          <AppIcon :name="i === 0 && tip.tone === 'good' ? 'lightbulb' : TONE[tip.tone].icon" :size="17" />
         </span>
         <div class="min-w-0 flex-1">
           <p class="text-sm font-semibold" :class="tip.tone === 'alert' ? 'text-danger' : ''">{{ tip.title }}</p>
@@ -93,16 +132,18 @@ function actionLabel(tip: CoachTip): string | null {
             {{ actionLabel(tip) }} →
           </button>
         </div>
+        <!-- Pace and the last days' spending, next to the headline -->
+        <div v-if="i === 0 && marginPill(tip)" class="hidden shrink-0 flex-col items-end justify-center gap-2 min-[420px]:flex">
+          <span
+            class="num rounded-full px-2.5 py-1 text-xs font-bold"
+            :class="marginPill(tip)!.under ? 'bg-lime/15 text-lime' : 'bg-warn/15 text-warn'"
+            :title="marginPill(tip)!.title"
+          >
+            {{ marginPill(tip)!.label }}
+          </span>
+          <SparkLine v-if="lastDays.length > 1" :values="lastDays" :class="marginPill(tip)!.under ? 'text-lime' : 'text-warn'" />
+        </div>
       </li>
     </ul>
-
-    <button
-      v-if="hidden > 0 || expanded"
-      type="button"
-      class="mt-3 w-full text-center text-xs font-medium text-electric hover:text-cloud"
-      @click="expanded = !expanded"
-    >
-      {{ expanded ? 'Show less' : `Show ${hidden} more tip${hidden === 1 ? '' : 's'}` }}
-    </button>
   </section>
 </template>

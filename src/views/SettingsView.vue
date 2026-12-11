@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { CurrencyCode, RateChoice, Trip } from '@/types'
 import { CURRENCY_CODES } from '@/constants/currencies'
@@ -45,6 +45,16 @@ const theme = computed({
   get: () => settings.settings.appearance ?? 'night',
   set: (v: 'bright' | 'night') => void settings.update({ appearance: v }),
 })
+
+const nameDraft = ref(settings.settings.displayName)
+watch(
+  () => settings.settings.displayName,
+  (v) => (nameDraft.value = v),
+)
+function saveName() {
+  const v = nameDraft.value.trim().slice(0, 40)
+  if (v !== settings.settings.displayName) void settings.update({ displayName: v })
+}
 
 function tripStats(t: Trip) {
   const list = expenses.forTrip(t.id)
@@ -122,6 +132,19 @@ async function deleteEverything() {
 <template>
   <div class="space-y-5">
     <h1 class="text-2xl font-semibold tracking-tight">Settings</h1>
+
+    <SettingsSection title="Your name" description="Used only for the greeting on Home, e.g. “Good evening, Meron!”. Stays on this device.">
+      <input
+        v-model="nameDraft"
+        class="input max-w-xs"
+        placeholder="First name"
+        autocomplete="given-name"
+        maxlength="40"
+        aria-label="Your name"
+        @change="saveName"
+        @blur="saveName"
+      />
+    </SettingsSection>
 
     <SettingsSection title="Appearance" description="Night is the default dark look. Bright is a sunny, light look. You can also switch with the sun/moon button at the top.">
       <template #action>

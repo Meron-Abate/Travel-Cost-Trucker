@@ -4,8 +4,10 @@ import type { Trip } from '@/types'
 import { daysInclusive, formatDateRange, toDateKey, tripStatus } from '@/services/dates'
 import { useUiStore } from '@/stores/ui'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import SunsetFlight from './SunsetFlight.vue'
+import FlightPlane from './FlightPlane.vue'
 
-/** Boarding-pass style trip header: destination, dates, currency route and a day countdown. */
+/** Trip hero over a sunset flight: destination, dates, currency route, day counter and quick actions. */
 const props = defineProps<{ trip: Trip; daysElapsed: number; daysTotal: number }>()
 const ui = useUiStore()
 
@@ -23,70 +25,66 @@ const local = computed(() => props.trip.localCurrency ?? props.trip.currency)
 </script>
 
 <template>
-  <section
-    class="relative overflow-hidden rounded-3xl text-white shadow-[0_18px_40px_-18px_rgb(11_143_216/0.65)]"
-    style="background: linear-gradient(115deg, #0b8fd8 0%, #10a9c4 48%, #f2876b 100%)"
-  >
-    <!-- Sun + flight path decoration -->
-    <div class="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-[#ffd27a]/35 blur-2xl" aria-hidden="true" />
-    <svg class="pointer-events-none absolute -top-2 right-0 h-32 w-2/3 text-white/45" viewBox="0 0 400 120" fill="none" aria-hidden="true" preserveAspectRatio="none">
-      <path d="M0 110 C 120 10, 260 10, 400 60" stroke="currentColor" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round" />
-    </svg>
+  <section class="relative isolate overflow-hidden rounded-3xl border border-white/10 text-white shadow-[0_24px_60px_-24px_rgb(0_0_0/0.9)]">
+    <SunsetFlight class="absolute inset-0 -z-10 size-full" />
+    <!-- The plane: centre-right on wide cards (clear of the day counter), lower right on phones -->
+    <FlightPlane
+      class="pointer-events-none absolute -z-10 top-[24%] -right-[14%] w-[86%] sm:top-[16%] sm:right-[20%] sm:w-[46%] lg:right-[22%] lg:w-[40%]"
+    />
+    <!-- Darker on the left so the text stays readable over the sky -->
+    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#07101f]/85 via-[#07101f]/35 to-transparent" aria-hidden="true" />
 
-    <div class="relative flex flex-col sm:flex-row">
-      <!-- Main part -->
-      <div class="min-w-0 flex-1 p-5 sm:p-6">
+    <div class="flex min-h-56 flex-col p-5 sm:min-h-64 sm:p-7">
+      <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-2">
-          <span class="inline-flex h-5 items-center rounded-full bg-white/22 px-2 text-[11px] font-semibold capitalize backdrop-blur-sm">
+          <span
+            class="inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold capitalize"
+            :class="status === 'active' ? 'bg-electric/90 text-white' : 'bg-white/20 backdrop-blur-sm'"
+          >
             {{ status }}
           </span>
-          <span v-if="trip.isSample" class="inline-flex h-5 items-center rounded-full border border-dashed border-white/60 px-2 text-[10px] font-semibold tracking-wide uppercase">
+          <span v-if="trip.isSample" class="inline-flex h-6 items-center rounded-full border border-dashed border-white/60 px-2 text-[10px] font-semibold tracking-wide uppercase">
             Sample
           </span>
         </div>
-        <p class="mt-3 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-white/80 uppercase">
+        <!-- Day counter -->
+        <div class="rounded-2xl border border-white/15 bg-black/25 px-3.5 py-2 text-right backdrop-blur-md">
+          <p class="num text-2xl leading-none font-bold tracking-tight">{{ countdown.big }}</p>
+          <p class="mt-1 text-[11px] font-medium text-white/80">{{ countdown.small }}</p>
+        </div>
+      </div>
+
+      <div class="mt-auto pt-6">
+        <p class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-white/80 uppercase">
           <AppIcon name="map" :size="13" /> {{ trip.destination || 'Destination' }}
         </p>
-        <h1 class="mt-1 truncate text-2xl font-bold tracking-tight drop-shadow-sm sm:text-3xl">{{ trip.name }}</h1>
-        <div class="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
-          <div>
-            <p class="text-[10px] font-semibold tracking-widest text-white/70 uppercase">Dates</p>
-            <p class="mt-0.5 text-sm font-semibold">{{ formatDateRange(trip.startDate, trip.endDate) }}</p>
-          </div>
-          <div>
-            <p class="text-[10px] font-semibold tracking-widest text-white/70 uppercase">Money route</p>
-            <p class="mt-0.5 flex items-center gap-2 text-sm font-semibold">
+        <h1 class="mt-1 line-clamp-2 text-3xl font-bold tracking-tight break-words drop-shadow sm:text-5xl">{{ trip.name }}</h1>
+        <div class="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-white/90">
+            <span class="flex items-center gap-1.5">
+              <AppIcon name="calendar" :size="15" /> {{ formatDateRange(trip.startDate, trip.endDate) }}
+            </span>
+            <span class="flex items-center gap-2">
               {{ trip.currency }}
               <AppIcon name="plane" :size="15" class="rotate-45" />
               {{ local }}
-            </p>
+            </span>
           </div>
-        </div>
-      </div>
-
-      <!-- Perforation -->
-      <div class="relative mx-5 border-t-2 border-dashed border-white/45 sm:mx-0 sm:my-5 sm:border-t-0 sm:border-l-2" aria-hidden="true">
-        <span class="absolute -top-3 -left-8 size-6 rounded-full bg-midnight sm:-top-8 sm:-left-3" />
-        <span class="absolute -top-3 -right-8 size-6 rounded-full bg-midnight sm:top-auto sm:-bottom-8 sm:-left-3" />
-      </div>
-
-      <!-- Stub -->
-      <div class="flex items-center justify-between gap-4 p-5 sm:w-60 sm:flex-col sm:items-stretch sm:justify-center sm:p-6">
-        <div class="sm:text-center">
-          <p class="num text-3xl font-bold tracking-tight drop-shadow-sm">{{ countdown.big }}</p>
-          <p class="text-xs font-medium text-white/85">{{ countdown.small }}</p>
-        </div>
-        <div class="flex gap-2 sm:flex-col">
-          <button type="button" class="btn btn-primary h-10 px-3" @click="ui.openNewExpense()">
-            <AppIcon name="plus" :size="16" /> Expense
-          </button>
-          <RouterLink
-            to="/convert"
-            class="btn h-10 border border-white/40 bg-white/18 px-3 text-white backdrop-blur-sm hover:bg-white/28"
-            aria-label="Convert currency"
-          >
-            <AppIcon name="convert" :size="16" /> <span class="hidden sm:inline">Convert</span>
-          </RouterLink>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-primary h-10 px-4" @click="ui.openNewExpense()">
+              <AppIcon name="plus" :size="16" /> Expense
+            </button>
+            <RouterLink to="/plans" class="btn h-10 border border-white/25 bg-black/25 px-3.5 text-white backdrop-blur-md hover:bg-black/40">
+              <AppIcon name="calendar" :size="16" /> <span>Plans</span>
+            </RouterLink>
+            <RouterLink
+              to="/convert"
+              class="btn h-10 border border-white/25 bg-black/25 px-3 text-white backdrop-blur-md hover:bg-black/40"
+              aria-label="Convert currency"
+            >
+              <AppIcon name="convert" :size="16" />
+            </RouterLink>
+          </div>
         </div>
       </div>
     </div>

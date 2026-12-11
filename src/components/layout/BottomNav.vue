@@ -5,7 +5,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 
 <template>
   <nav
-    class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-midnight/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+    class="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-midnight/70 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
     aria-label="Main"
   >
     <div class="grid grid-cols-6 px-1">

@@ -23,7 +23,9 @@ function clear() {
     <div class="relative">
       <AppIcon name="search" :size="16" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
       <input
+        id="expense-search"
         :value="model.search"
+        type="search"
         class="input pl-9"
         placeholder="Search description or notes"
         aria-label="Search expenses"

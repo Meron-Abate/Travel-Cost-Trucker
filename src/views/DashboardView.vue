@@ -28,6 +28,7 @@ import CoachCard from '@/components/dashboard/CoachCard.vue'
 import TodayPlanCard from '@/components/dashboard/TodayPlanCard.vue'
 import QuickAddCard from '@/components/expenses/QuickAddCard.vue'
 import SampleDataBanner from '@/components/SampleDataBanner.vue'
+import DashboardGreeting from '@/components/dashboard/DashboardGreeting.vue'
 
 const ui = useUiStore()
 const rates = useRatesStore()
@@ -128,6 +129,7 @@ const categories = computed(() =>
 
 <template>
   <div class="space-y-5">
+    <DashboardGreeting :trip="trip" />
     <SampleDataBanner v-if="trip.isSample" />
     <PendingRatesBanner />
 

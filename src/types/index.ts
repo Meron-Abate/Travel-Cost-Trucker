@@ -139,6 +139,8 @@ export interface Settings {
   coach: boolean
   /** Night (dark, default) or Bright (light) appearance. */
   appearance: 'night' | 'bright'
+  /** First name for the dashboard greeting; empty for none. */
+  displayName: string
   favoritePairs: CurrencyPair[]
   converter: { from: CurrencyCode; to: CurrencyCode; amount: string; source: RateChoice }
 }
