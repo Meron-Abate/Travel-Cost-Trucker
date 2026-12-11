@@ -25,6 +25,8 @@ import TripRateCard from '@/components/dashboard/TripRateCard.vue'
 import TripPass from '@/components/dashboard/TripPass.vue'
 import PlansCard from '@/components/dashboard/PlansCard.vue'
 import CoachCard from '@/components/dashboard/CoachCard.vue'
+import TodayPlanCard from '@/components/dashboard/TodayPlanCard.vue'
+import QuickAddCard from '@/components/expenses/QuickAddCard.vue'
 import SampleDataBanner from '@/components/SampleDataBanner.vue'
 
 const ui = useUiStore()
@@ -128,6 +130,12 @@ const categories = computed(() =>
   <div class="space-y-5">
     <SampleDataBanner v-if="trip.isSample" />
     <PendingRatesBanner />
+
+    <!-- In a hurry: one line, e.g. "mentos 20 aed" -->
+    <QuickAddCard />
+
+    <!-- Morning plan with budgets; side purchases are flagged -->
+    <TodayPlanCard />
 
     <!-- Trip pass: destination, dates, money route, countdown + quick actions -->
     <TripPass :trip="trip" :days-elapsed="summary.daysElapsed" :days-total="summary.daysTotal" />

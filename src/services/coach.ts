@@ -231,6 +231,26 @@ export function coachTips(input: CoachInput): CoachTip[] {
     }
   }
 
+  // Today's plan vs what was actually bought
+  const todaysPlans = plans.filter((p) => p.plannedDate === today)
+  const openToday = todaysPlans.filter((p) => !p.done)
+  if (openToday.length) {
+    const unplanned = expenses.filter((e) => dateKeyOf(e.dateTime) === today && !e.planId)
+    const unplannedTotal = unplanned.reduce((sum, e) => sum + e.convertedAmount, 0)
+    if (unplannedTotal > 0) {
+      const reserved = openToday.reduce((sum, p) => sum + (priced.find((x) => x.plan.id === p.id)?.home ?? 0), 0)
+      tips.push({
+        id: 'today-unplanned',
+        tone: 'warn',
+        title: `${money(unplannedTotal)} spent today on things not on your plan`,
+        body:
+          `Still to do: ${openToday.map((p) => p.title).slice(0, 3).join(', ')}${reserved ? ` (${moneyLocal(reserved)} set aside)` : ''}. ` +
+          'Buy the planned things first, so side purchases do not eat their money.',
+        action: 'plans',
+      })
+    }
+  }
+
   // Plans coming up
   const tomorrow = addDays(today, 1)
   const soon = open.filter((p) => p.plannedDate === today || p.plannedDate === tomorrow)
@@ -291,5 +311,8 @@ function sortTips(tips: CoachTip[]): CoachTip[] {
 /** Warnings that appeared since `before` (e.g. right after an expense was added). */
 export function newWarnings(before: CoachTip[], after: CoachTip[]): CoachTip[] {
   const seen = new Set(before.map((t) => t.id))
-  return after.filter((t) => (t.tone === 'alert' || t.tone === 'warn') && !seen.has(t.id) && !t.id.startsWith('plans-'))
+  // Plan warnings are told by the spending watch itself, so they are not repeated here.
+  return after.filter(
+    (t) => (t.tone === 'alert' || t.tone === 'warn') && !seen.has(t.id) && !t.id.startsWith('plans-') && t.id !== 'today-unplanned',
+  )
 }

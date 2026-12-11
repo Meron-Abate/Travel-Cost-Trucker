@@ -79,6 +79,8 @@ export interface Expense {
   ratePending?: boolean
   /** A receipt photo is stored for this expense (the `receipts` store, keyed by expense id). */
   hasReceipt?: boolean
+  /** The plan item this expense paid for (ticked off automatically when matched). */
+  planId?: string
   isSample: boolean
   createdAt: string
   updatedAt: string
@@ -182,4 +184,5 @@ export interface ExpenseDraft {
   rateChoice?: RateChoice
   description?: string
   category?: ExpenseCategory
+  paymentMethod?: PaymentMethod
 }

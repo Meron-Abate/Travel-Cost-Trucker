@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PendingRatesBanner from '@/components/expenses/PendingRatesBanner.vue'
+import QuickAddCard from '@/components/expenses/QuickAddCard.vue'
 import { computed, ref } from 'vue'
 import { useCurrentTrip } from '@/composables/useCurrentTrip'
 import { useUiStore } from '@/stores/ui'
@@ -63,6 +64,8 @@ function exportCsv() {
     </div>
 
     <PendingRatesBanner />
+
+    <QuickAddCard />
 
     <section v-if="showFilters" class="card p-4">
       <ExpenseFilters v-model="filters" />

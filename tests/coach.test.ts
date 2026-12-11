@@ -167,6 +167,23 @@ describe('budget coach', () => {
     expect(short.body).toContain('ETB 4,000')
   })
 
+  it("warns about side purchases while today's plan is still open", () => {
+    const plans = [plan('PC', 25, { plannedDate: TODAY, kind: 'buy' })]
+    const expenses = [...days.slice(0, 4).map((d) => exp(d, 300)), exp(TODAY, 70)]
+    const tip = coachTips(base({ expenses, plans })).find((t) => t.id === 'today-unplanned')!
+    expect(tip.title).toBe('ETB 70.00 spent today on things not on your plan')
+    expect(tip.body).toContain('PC (ETB 1,000 (≈ AED 25.00) set aside)')
+    // Once the planned item is bought, side purchases are no longer flagged.
+    const bought = { ...exp(TODAY, 1000), planId: 'PC' }
+    expect(ids(base({ expenses: [...expenses, bought], plans: [{ ...plans[0]!, done: true }] }))).not.toContain('today-unplanned')
+  })
+
+  it('does not count the planned purchase itself as unplanned', () => {
+    const plans = [plan('PC', 25, { plannedDate: TODAY }), plan('Perfume', 10, { plannedDate: TODAY })]
+    const expenses = [{ ...exp(TODAY, 1000), planId: 'PC' }]
+    expect(ids(base({ expenses, plans: [{ ...plans[0]!, done: true }, plans[1]!] }))).not.toContain('today-unplanned')
+  })
+
   it('asks for costs on plans without an estimate', () => {
     expect(ids(base({ expenses: [exp(TODAY, 100)], plans: [plan('Dates box', null)] }))).toContain('plans-unpriced')
   })

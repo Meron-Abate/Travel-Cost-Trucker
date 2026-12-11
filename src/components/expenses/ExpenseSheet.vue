@@ -10,6 +10,7 @@ import { receiptRepo } from '@/db/repositories'
 import { syncPendingRates } from '@/services/pendingRateSync'
 import { newWarnings } from '@/services/coach'
 import { useCoach } from '@/composables/useCoach'
+import { useNewExpense } from '@/composables/useNewExpense'
 import AppModal from '@/components/ui/AppModal.vue'
 import ExpenseForm from './ExpenseForm.vue'
 
@@ -19,6 +20,7 @@ const expenses = useExpensesStore()
 const rates = useRatesStore()
 const busy = ref(false)
 const coach = useCoach()
+const recorder = useNewExpense()
 
 const sheet = computed(() => ui.expenseSheet)
 const existing = computed(() => (sheet.value.editingId ? expenses.byId(sheet.value.editingId) : null))
@@ -34,6 +36,9 @@ async function submit(
     if (custom) await rates.saveCustomRate(custom.from, custom.to, custom.rate)
     const tipsBefore = coach.tips.value
     const wasEditing = !!existing.value
+    // A new purchase that matches an open plan ("PC" ↔ plan "Gaming PC") is linked to it.
+    const plan = !wasEditing && trip.value ? recorder.planFor(trip.value, input.description) : null
+    if (plan) input = { ...input, planId: plan.id }
     let saved = existing.value
       ? await expenses.updateExpense(existing.value.id, input)
       : await expenses.addExpense(input)
@@ -47,17 +52,16 @@ async function submit(
     } else if (receipt === null) {
       await receiptRepo.remove(saved.id)
     }
-    const amount = saved.ratePending
-      ? saved.rate > 0
-        ? `≈ ${formatMoney(saved.convertedAmount, saved.convertedCurrency)}, rate updates when online`
-        : `${formatMoney(saved.amount, saved.currency)}, converted when online`
-      : formatMoney(saved.convertedAmount, saved.convertedCurrency)
-    ui.toast(`${wasEditing ? 'Updated' : 'Added'} ${saved.description} · ${amount}`)
+    ui.toast(`${wasEditing ? 'Updated' : 'Added'} ${saved.description} · ${recorder.savedAmount(saved)}`)
     ui.closeExpenseSheet()
-    if (saved.ratePending) void syncPendingRates()
-    // Budget coach: tell the traveller straight away if this expense crossed a limit.
-    const warning = newWarnings(tipsBefore, coach.tips.value)[0]
-    if (warning) setTimeout(() => ui.toast(`${warning.title}. See Budget coach on Home for what to do.`, 'warn'), 600)
+    if (!wasEditing && trip.value) {
+      // Ticks off a matched plan, warns about unplanned buys, or passes on a new coach warning.
+      await recorder.afterSave(trip.value, saved, tipsBefore)
+    } else {
+      if (saved.ratePending) void syncPendingRates()
+      const warning = newWarnings(tipsBefore, coach.tips.value)[0]
+      if (warning) setTimeout(() => ui.toast(`${warning.title}. See Budget coach on Home for what to do.`, 'warn'), 600)
+    }
   } catch (err) {
     ui.toast(err instanceof Error ? err.message : 'Could not save the expense.', 'error')
   } finally {
