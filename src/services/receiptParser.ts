@@ -24,13 +24,24 @@ export interface ReceiptGuess {
   merchant: string | null
 }
 
-/** Lines that state the amount to pay. Checked before the exclusions. */
-const STRONG_TOTAL =
-  /grand\s*total|total\s*\(?\s*incl|total\s*(amount|due|to\s*pay|payable|incl|inc\b|aed|usd|eur|sar|etb|gbp)|amount\s*(due|payable|to\s*pay)|balance\s*due|net\s*(amount|total|payable)|total\s*ttc|(à|a)\s*payer|gesamt(betrag)?|zu\s*zahlen|importe\s*total|total\s*a\s*pagar|totale|toplam|итого|الإجمالي|المجموع|الاجمالي|合計|合计|总计/i
-const TOTAL = /\btotal\b|\btot\b|\bamount\b|\bsumme\b|\bsum\b|\bto\s*pay\b|\bnet\b/i
+/**
+ * Receipts name the amount paid in many ways. Labels are ranked:
+ *   FINAL   - wording that can only mean the amount to pay ("amount paid", "balance due", "grand total")
+ *   TOTALISH - general words ("total", "amount", "balance", "net", "montant", "betrag" ...)
+ *   PAYMENT - the card line, which shows what was actually charged ("VISA 34.65")
+ */
+const FINAL =
+  /grand\s*total|total\s*\(?\s*incl|total\s*(amount|due|to\s*pay|payable|paid|incl|inc\b|aed|usd|eur|sar|etb|gbp)|amount\s*(due|payable|to\s*pay|paid|charged)|(paid|payment)\s*amount|balance\s*(due|to\s*pay|payable)|net\s*(payable|to\s*pay)|you\s*pay|to\s*be\s*paid|total\s*ttc|(à|a)\s*payer|montant\s*(total|d[uû]|ttc)|net\s*(à|a)\s*payer|gesamt(betrag)?|zu\s*zahlen|endbetrag|importe\s*(total|a\s*pagar)|total\s*a\s*pagar|totaal|toplam|итого|к\s*оплате|الإجمالي|المجموع|الاجمالي|المبلغ\s*المستحق|合計|合计|总计|ጠቅላላ/i
+const TOTALISH =
+  /\btotal\b|\btot\b|\bamount\b|\bamt\b|\bbalance\b|\bdue\b|\bpayable\b|\bto\s*pay\b|\bnet\b|\bsum\b|\bsumme\b|\bbetrag\b|\bmontant\b|\bimporte\b|\btotale\b|\bpagar\b|\bpaid\b/i
+const PAYMENT = /\b(visa|master\s*card|mastercard|amex|debit|credit|card|mada|apple\s*pay|google\s*pay|telebirr|cbe\s*birr|pos)\b/i
+/** Not the amount paid: partial sums, taxes, money handed over or given back, counts and IDs. */
 const EXCLUDE =
-  /sub\s*-?\s*total|\btax\b|\bvat\b|\btva\b|mwst|\bgst\b|service\s*charge|\btips?\b|change|\bcash\b|tender|\bpaid\b|discount|saving|rounding|points|\bqty\b|quantity|\btel\b|phone|invoice\s*no|receipt\s*no|\btrn\b|card\s*no|\bitems?\b|\bvisa\b|mastercard|\bauth/i
-const SUBTOTAL = /sub\s*-?\s*total/i
+  /sub\s*-?\s*total|\btax\b|\bvat\b|\btva\b|mwst|\bgst\b|service\s*charge|\btips?\b|gratuity|change|\bcash\b|tender|discount|saving|rounding|points|loyalty|\bqty\b|quantity|\btel\b|phone|invoice\s*no|receipt\s*no|bill\s*no|\btrn\b|card\s*no|\bno\.?\s*[:#]|\bitems?\b|\bauth|\bref\b|terminal|\btid\b|\bmid\b/i
+const SUBTOTAL = /sub\s*-?\s*total|zwischensumme|sous[\s-]*total/i
+const TAXLIKE = /\btax\b|\bvat\b|\btva\b|mwst|\bgst\b|service\s*charge/i
+const CASH = /\bcash\b|tender|\bbar\b|espèces|efectivo/i
+const CHANGE = /change|rückgeld|monnaie|cambio/i
 
 const CURRENCY_HINTS: [RegExp, CurrencyCode][] = [
   [/€|\beur\b|\beuro?s?\b/i, 'EUR'],
@@ -120,53 +131,100 @@ function detectMerchant(lines: string[]): string | null {
   return null
 }
 
+interface LineInfo {
+  line: string
+  nums: Found[]
+}
+
+/** The amount on a labelled line: the right-most number, or the next line's if the label stands alone. */
+function amountFor(lines: LineInfo[], index: number): { found: Found; line: string } | null {
+  const own = lines[index]!
+  const pick = own.nums.at(-1)
+  if (pick) return { found: pick, line: own.line }
+  const next = lines[index + 1]
+  if (next && !EXCLUDE.test(next.line) && next.nums.length) return { found: next.nums.at(-1)!, line: `${own.line} ${next.line}` }
+  return null
+}
+
+const close = (a: number, b: number) => Math.abs(a - b) < 0.005
+
 export function parseReceiptText(text: string): ReceiptGuess {
-  const lines = text
+  const lines: LineInfo[] = text
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean)
+    .map((line) => ({ line, nums: numbersInLine(line) }))
 
-  type Scored = { value: number; score: number; line: string; index: number }
+  type Scored = { value: number; score: number; line: string }
   const scored: Scored[] = []
-  const all: Found[] = []
+  const add = (index: number, score: number, needDecimals = false) => {
+    const a = amountFor(lines, index)
+    if (!a || (needDecimals && !a.found.hasDecimals)) return
+    scored.push({ value: a.found.value, score: score + (a.found.hasDecimals ? 0.5 : 0), line: a.line })
+  }
 
-  lines.forEach((line, index) => {
-    const nums = numbersInLine(line)
-    all.push(...nums)
+  // Values we can check the arithmetic with.
+  let subtotal: number | null = null
+  let taxes = 0
+  let cash: number | null = null
+  let change: number | null = null
 
-    let score = 0
-    if (SUBTOTAL.test(line)) score = 0
-    else if (STRONG_TOTAL.test(line)) score = 3
-    else if (TOTAL.test(line) && !EXCLUDE.test(line)) score = 2
-    if (!score) return
-
-    // The amount is usually on the same line; sometimes printed on the next one.
-    let source = nums
-    let sourceLine = line
-    if (!source.length && lines[index + 1] && !EXCLUDE.test(lines[index + 1]!)) {
-      source = numbersInLine(lines[index + 1]!)
-      sourceLine = `${line} ${lines[index + 1]}`
+  for (const [index, l] of lines.entries()) {
+    const { line } = l
+    const value = l.nums.at(-1)?.value ?? null
+    if (SUBTOTAL.test(line)) {
+      if (value !== null) subtotal = value
+      continue
     }
-    // The right-most number on a total line is the amount (left ones are often counts).
-    const pick = source.at(-1)
-    if (pick) scored.push({ value: pick.value, score: score + (pick.hasDecimals ? 0.5 : 0), line: sourceLine, index })
-  })
+    if (TAXLIKE.test(line) && !FINAL.test(line) && value !== null) taxes += value
+    if (CHANGE.test(line) && value !== null) change = value
+    else if (CASH.test(line) && value !== null) cash = value
 
+    if (FINAL.test(line)) add(index, 4)
+    else if (EXCLUDE.test(line)) continue
+    else if (TOTALISH.test(line)) add(index, 3)
+    else if (PAYMENT.test(line)) add(index, 2, true)
+  }
+
+  // The amount paid usually adds up: cash − change, or subtotal + taxes.
+  const checks: { value: number; why: string }[] = []
+  if (cash !== null && change !== null && cash > change) {
+    checks.push({ value: Math.round((cash - change) * 100) / 100, why: `cash ${cash} − change ${change}` })
+  }
+  if (subtotal !== null && taxes > 0) {
+    checks.push({ value: Math.round((subtotal + taxes) * 100) / 100, why: `subtotal ${subtotal} + tax ${Math.round(taxes * 100) / 100}` })
+  }
+  for (const s of scored) if (checks.some((c) => close(c.value, s.value))) s.score += 1.5
+
+  const all = lines.flatMap((l) => l.nums)
   const unique = (values: number[]) => [...new Set(values)].sort((a, b) => b - a)
   const moneyLike = all.filter((n) => n.hasDecimals).map((n) => n.value)
-  const candidates = unique([...scored.map((s) => s.value), ...moneyLike]).slice(0, 6)
   const currency = detectCurrency(text)
-  const merchant = detectMerchant(lines)
+  const merchant = detectMerchant(lines.map((l) => l.line))
+  const candidates = (first: number | null) =>
+    unique([...scored.map((s) => s.value), ...checks.map((c) => c.value), ...moneyLike])
+      .filter((v) => v !== first)
+      .slice(0, 6)
 
   if (scored.length) {
     const best = Math.max(...scored.map((s) => s.score))
-    // Among equally strong total lines, the largest is the final total (totals ≥ partial sums).
+    // Among equally strong lines, the largest is the final total (totals ≥ partial sums).
     const top = scored.filter((s) => s.score === best).sort((a, b) => b.value - a.value)[0]!
-    return { amount: top.value, currency, confidence: 'high', sourceLine: top.line, candidates, merchant }
+    return { amount: top.value, currency, confidence: 'high', sourceLine: top.line, candidates: candidates(top.value), merchant }
   }
-  if (moneyLike.length) {
-    const amount = Math.max(...moneyLike)
-    return { amount, currency, confidence: 'low', sourceLine: null, candidates, merchant }
+  // No readable label, but the numbers add up.
+  const check = checks[0]
+  if (check) {
+    return { amount: check.value, currency, confidence: 'high', sourceLine: check.why, candidates: candidates(check.value), merchant }
   }
-  return { amount: null, currency, confidence: 'none', sourceLine: null, candidates, merchant }
+  // Last resort: the largest amount that is not cash handed over, change or tax.
+  const usable = lines
+    .filter((l) => !EXCLUDE.test(l.line) || PAYMENT.test(l.line))
+    .flatMap((l) => l.nums.filter((n) => n.hasDecimals).map((n) => n.value))
+  const pool = usable.length ? usable : moneyLike
+  if (pool.length) {
+    const amount = Math.max(...pool)
+    return { amount, currency, confidence: 'low', sourceLine: null, candidates: candidates(amount), merchant }
+  }
+  return { amount: null, currency, confidence: 'none', sourceLine: null, candidates: candidates(null), merchant }
 }

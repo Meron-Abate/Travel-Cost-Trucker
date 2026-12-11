@@ -96,6 +96,52 @@ describe('parseReceiptText', () => {
     expect(g.confidence).toBe('low')
   })
 
+  describe('different words for the amount paid', () => {
+    it.each([
+      ['Amount paid', 'Coffee 30.00\nAMOUNT PAID 34.65\nCASH 50.00\nCHANGE 15.35', 34.65],
+      ['Amount', 'Juice 12.00\nSandwich 20.50\nAmount 32.50', 32.5],
+      ['Balance', 'Room 120.00\nCity tax 8.40\nBalance 128.40', 128.4],
+      ['Balance due', 'Deposit 100.00\nBalance due 28.40', 28.4],
+      ['Net payable', 'Gross 50.00\nDiscount 5.00\nNet payable 45.00', 45],
+      ['To pay', 'Item 9.00\nTo pay 9.00\nCash 10.00\nChange 1.00', 9],
+      ['You pay', 'Shoes 199.00\nOffer -20.00\nYou pay 179.00', 179],
+      ['Montant (French)', 'Pain 3,20\nMontant TTC 23,50 €', 23.5],
+      ['Importe (Spanish)', 'Menú 14,00\nImporte total 18,50', 18.5],
+      ['Betrag (German)', 'Brot 4,00\nBetrag 12,40', 12.4],
+    ])('%s', (_label, text, expected) => {
+      expect(parseReceiptText(text).amount).toBe(expected)
+    })
+  })
+
+  it('uses the card payment line when there is no total line', () => {
+    const g = parseReceiptText('Jacket 40.00\nDiscount 5.35\nVISA 34.65\nCard no ****1234')
+    expect(g.amount).toBe(34.65)
+    expect(g.sourceLine).toBe('VISA 34.65')
+  })
+
+  it('never takes a masked card number as the amount', () => {
+    expect(parseReceiptText('Tea 4.50\nVISA ****1234').amount).toBe(4.5)
+  })
+
+  it('works out the amount from cash − change when no total label is readable', () => {
+    const g = parseReceiptText('Karak 10.00\nWrap 23.00\nT0TAL 34.6S\nCASH 50.00\nCHANGE 15.35')
+    expect(g.amount).toBe(34.65)
+    expect(g.confidence).toBe('high')
+    expect(g.sourceLine).toContain('cash')
+  })
+
+  it('prefers the total line that adds up (subtotal + tax) over other labelled amounts', () => {
+    const g = parseReceiptText('Subtotal 100.00\nVAT 5.00\nAmount 105.00\nTotal points 120.00')
+    expect(g.amount).toBe(105)
+  })
+
+  it('does not fall back to the cash handed over', () => {
+    const g = parseReceiptText('Water 2.50\nBread 6.00\nCash 50.00')
+    expect(g.amount).toBe(6)
+    expect(g.confidence).toBe('low')
+    expect(g.candidates).toContain(50)
+  })
+
   it('returns no amount for unreadable text', () => {
     const g = parseReceiptText('~~ ## ..')
     expect(g.amount).toBeNull()

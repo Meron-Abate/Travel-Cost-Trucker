@@ -140,7 +140,7 @@ onBeforeUnmount(() => setPreview(null))
           </p>
           <p class="mt-0.5 text-xs text-muted">
             <template v-if="result.confidence === 'high'">From “{{ result.sourceLine }}”. Check it matches the receipt.</template>
-            <template v-else>No “total” line found. This is the largest amount. Please check it.</template>
+            <template v-else>Couldn’t find a total, amount or payment line. This is the largest amount, so please check it or tap another.</template>
           </p>
           <div v-if="otherAmounts.length" class="mt-2 flex flex-wrap items-center gap-1.5">
             <span class="text-xs text-muted">Other:</span>
