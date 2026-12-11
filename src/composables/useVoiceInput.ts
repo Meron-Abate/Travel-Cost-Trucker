@@ -55,10 +55,15 @@ export function voiceErrorMessage(code: string, online: boolean): string {
         ? "The phone's voice service didn't answer. Download the on-device voice model in Settings → Offline, or type instead."
         : "The phone's voice service needs internet. Download the on-device voice model in Settings → Offline (while online) to speak offline."
     case 'audio-capture':
+      return 'The microphone is still busy from the last time. Wait a second and tap the mic again, or download the on-device voice model in Settings → Offline.'
     case 'NotFoundError':
       return 'No microphone found.'
     case 'no-speech':
       return "Didn't hear anything. Tap the mic and say e.g. “water 5 dirhams”."
+    case 'stuck':
+      return "The phone's voice typing stopped responding (this happens on iPhone after the first use). Reload the app, or download the on-device voice model in Settings → Offline: it doesn't have this problem."
+    case 'SilentMicError':
+      return 'The microphone gave no sound. Close other apps using the mic (calls, recorders), then try again.'
     case 'model-failed':
       return 'The voice model could not run. Try again, or type instead.'
     default:
@@ -69,6 +74,8 @@ export function voiceErrorMessage(code: string, online: boolean): string {
 /** A pause this long after speech ends the phrase (browser engine). */
 const PAUSE_MS = 1400
 const MAX_MS = 15000
+/** Give up when the recognizer reports nothing at all for this long. */
+const NO_RESULT_MS = 7000
 
 export function useVoiceInput(handlers: {
   /** Live text while speaking (browser engine only). */
@@ -86,7 +93,6 @@ export function useVoiceInput(handlers: {
   const supported = !!Ctor || canRunVoiceModel
 
   let recording: Recording | null = null
-  let rec: Recognition | null = null
   let finishBrowser: ((keep: boolean) => void) | null = null
 
   // --- Model engine -------------------------------------------------------------
@@ -124,16 +130,33 @@ export function useVoiceInput(handlers: {
         recording = null
         phase.value = 'idle'
         level.value = 0
-        handlers.onError?.(err instanceof DOMException ? err.name : 'audio-capture')
+        handlers.onError?.((err as { name?: string } | null)?.name ?? 'audio-capture')
       })
   }
 
   // --- Browser engine -----------------------------------------------------------
 
-  function startBrowser() {
+  /** One recognizer reused between phrases; iPhone can ignore a second, new one. */
+  let shared: Recognition | null = null
+  /** The recognizer hasn't reported its end yet (still holding the microphone). */
+  let running = false
+  /** A phrase was recognized before in this session: a later silent one means it got stuck. */
+  let workedBefore = false
+  /** Pending automatic restart after "microphone busy". */
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+
+  function startBrowser(retry = true) {
     if (!Ctor) return
-    const r = new Ctor()
-    rec = r
+    if (!shared || running) {
+      // The last one never reported its end: drop it and start clean.
+      try {
+        shared?.abort()
+      } catch {
+        /* already stopped */
+      }
+      shared = new Ctor()
+    }
+    const r = shared
     r.lang = language()
     r.interimResults = true
     r.continuous = false
@@ -142,32 +165,41 @@ export function useVoiceInput(handlers: {
     let heard = ''
     let errored = false
     let ended = false
+    let gotResult = false
     let pauseTimer: ReturnType<typeof setTimeout> | undefined
     let endTimer: ReturnType<typeof setTimeout> | undefined
     const maxTimer = setTimeout(() => finish(true), MAX_MS)
+    // Nothing at all after a while: stop instead of sitting on "Listening…".
+    const quietTimer = setTimeout(() => {
+      if (!gotResult) finish(true, true)
+    }, NO_RESULT_MS)
 
-    const finish = (keep: boolean) => {
+    const finish = (keep: boolean, silent = false) => {
       if (ended) return
       ended = true
       clearTimeout(pauseTimer)
       clearTimeout(endTimer)
       clearTimeout(maxTimer)
-      r.onresult = r.onerror = r.onend = null
+      clearTimeout(quietTimer)
+      // A gentle stop lets the phone release the microphone properly before the next phrase.
       try {
-        r.abort()
+        r.stop()
       } catch {
         /* already stopped */
       }
-      if (rec === r) rec = null
       finishBrowser = null
       phase.value = 'idle'
       const text = heard.trim()
-      if (keep && text) handlers.onFinal(text)
-      else if (keep && !errored) handlers.onError?.('no-speech')
+      if (keep && text) {
+        workedBefore = true
+        handlers.onFinal(text)
+      } else if (keep && !errored) handlers.onError?.(silent && workedBefore ? 'stuck' : 'no-speech')
     }
     finishBrowser = finish
 
     r.onresult = (e) => {
+      if (ended) return
+      gotResult = true
       // Rebuild from every result, final or not: Safari often never marks a result final.
       heard = Array.from(e.results, (x) => x[0].transcript).join(' ').replace(/\s+/g, ' ')
       handlers.onInterim?.(heard.trim())
@@ -175,22 +207,46 @@ export function useVoiceInput(handlers: {
       pauseTimer = setTimeout(() => finish(true), PAUSE_MS)
     }
     r.onerror = (e) => {
-      if (e.error === 'aborted') return
+      if (ended || e.error === 'aborted') return
       // "no-speech" after some words still counts as a phrase.
       if (e.error === 'no-speech' && heard.trim()) return finish(true)
+      if (e.error === 'no-speech') return finish(true, true)
       errored = true
+      // iPhone: the last session still holds the microphone. Start over once with a fresh recognizer.
+      if (e.error === 'audio-capture' && retry && !gotResult) {
+        ended = true
+        clearTimeout(maxTimer)
+        clearTimeout(quietTimer)
+        try {
+          r.abort()
+        } catch {
+          /* already stopped */
+        }
+        shared = null
+        running = false
+        finishBrowser = null
+        retryTimer = setTimeout(() => {
+          retryTimer = undefined
+          startBrowser(false)
+        }, 600)
+        return
+      }
       handlers.onError?.(e.error)
       finish(false)
     }
-    // Some phones end without results; give a late result a moment to arrive.
     r.onend = () => {
-      endTimer = setTimeout(() => finish(true), 250)
+      running = false
+      // Some phones end without a final result; give a late result a moment to arrive.
+      if (!ended) endTimer = setTimeout(() => finish(true), 250)
     }
 
     try {
       r.start()
+      running = true
       phase.value = 'listening'
     } catch {
+      shared = null
+      running = false
       finish(false)
       handlers.onError?.('start-failed')
     }
@@ -206,12 +262,19 @@ export function useVoiceInput(handlers: {
 
   /** Stop listening and use what was heard. */
   function stop() {
+    if (retryTimer) {
+      clearTimeout(retryTimer)
+      retryTimer = undefined
+      phase.value = 'idle'
+    }
     if (recording) recording.stop()
     else finishBrowser?.(true)
   }
 
   /** Stop listening and throw it away. */
   function cancel() {
+    clearTimeout(retryTimer)
+    retryTimer = undefined
     if (recording) {
       const r = recording
       recording = null

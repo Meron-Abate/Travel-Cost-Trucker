@@ -139,7 +139,7 @@ const voice = useVoiceInput({
   },
   onError: (code) => {
     heard.value = ''
-    if (voice.engine.value === 'browser' && ['network', 'service-not-allowed', 'start-failed'].includes(code) && canRunVoiceModel) {
+    if (voice.engine.value === 'browser' && ['network', 'service-not-allowed', 'start-failed', 'stuck', 'audio-capture', 'no-speech'].includes(code) && canRunVoiceModel) {
       suggestModel.value = true
     }
     ui.toast(voiceErrorMessage(code, online.value), 'warn')
