@@ -126,6 +126,13 @@ function startCountdown() {
 }
 
 const downloading = computed(() => voiceDownloadPercent.value !== null)
+/** iPhone's built-in voice typing often works only once per app opening; the model works every time. */
+const isIphone =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const ASKED_KEY = 'travel-ledger:voice-model-offered'
+const IPHONE_PITCH =
+  "iPhone's built-in voice typing often works only once each time the app is opened. The free on-device voice model works every time, even offline."
+
 /** After the phone's recognizer fails, offer the on-device model instead. */
 const suggestModel = ref(false)
 
@@ -141,12 +148,19 @@ const voice = useVoiceInput({
     heard.value = ''
     if (voice.engine.value === 'browser' && ['network', 'service-not-allowed', 'start-failed', 'stuck', 'audio-capture', 'no-speech'].includes(code) && canRunVoiceModel) {
       suggestModel.value = true
+      // On iPhone, offer the fix right away instead of only explaining.
+      if (isIphone && online.value && ['stuck', 'audio-capture'].includes(code)) {
+        void downloadModel(true, '')
+        return
+      }
     }
     ui.toast(voiceErrorMessage(code, online.value), 'warn')
   },
 })
 
-async function downloadModel(ask: boolean) {
+/** `iphoneNote` set (even empty): explain why iPhone needs the model. */
+async function downloadModel(ask: boolean, iphoneNote?: string) {
+  const iphone = iphoneNote !== undefined
   if (!online.value) {
     ui.toast('Connect to the internet once to download the voice model.', 'warn')
     return
@@ -154,9 +168,12 @@ async function downloadModel(ask: boolean) {
   if (
     ask &&
     !(await ui.confirm({
-      title: 'Download the voice model?',
-      message: `A free speech model (Whisper) turns what you say into text on this phone. It is ${VOICE_DOWNLOAD_LABEL}, downloaded once; after that voice works without internet. Wi-Fi recommended.`,
+      title: iphone ? 'Voice on iPhone' : 'Download the voice model?',
+      message: iphone
+        ? `${IPHONE_PITCH} It is ${VOICE_DOWNLOAD_LABEL}, downloaded once; Wi-Fi recommended.${iphoneNote ? ` ${iphoneNote}` : ''}`
+        : `A free speech model (Whisper) turns what you say into text on this phone. It is ${VOICE_DOWNLOAD_LABEL}, downloaded once; after that voice works without internet. Wi-Fi recommended.`,
       confirmLabel: 'Download',
+      cancelLabel: iphone ? 'Not now' : 'Cancel',
     }))
   )
     return
@@ -174,6 +191,12 @@ function toggleVoice() {
   if (voice.phase.value === 'thinking' || downloading.value) return
   stopCountdown()
   if (voice.engine.value === 'none') return void downloadModel(true)
+  // iPhone: offer the model once before relying on the built-in voice typing.
+  if (voice.engine.value === 'browser' && isIphone && canRunVoiceModel && online.value && !localStorage.getItem(ASKED_KEY)) {
+    localStorage.setItem(ASKED_KEY, '1')
+    void downloadModel(true, "Not now: tap the mic again to use the iPhone's voice typing.")
+    return
+  }
   text.value = ''
   heard.value = ''
   voice.start()

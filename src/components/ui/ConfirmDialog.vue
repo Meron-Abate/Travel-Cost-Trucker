@@ -11,7 +11,7 @@ const req = computed(() => ui.confirmRequest)
   <AppModal :open="!!req" :title="req?.title ?? ''" @close="ui.settleConfirm(false)">
     <p class="text-sm leading-relaxed text-muted">{{ req?.message }}</p>
     <div class="mt-6 flex justify-end gap-2">
-      <button type="button" class="btn btn-secondary" @click="ui.settleConfirm(false)">Cancel</button>
+      <button type="button" class="btn btn-secondary" @click="ui.settleConfirm(false)">{{ req?.cancelLabel ?? 'Cancel' }}</button>
       <button
         type="button"
         class="btn"

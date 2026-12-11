@@ -12,6 +12,7 @@ interface ConfirmRequest {
   title: string
   message: string
   confirmLabel: string
+  cancelLabel: string
   danger: boolean
   resolve: (ok: boolean) => void
 }
@@ -63,13 +64,20 @@ export const useUiStore = defineStore('ui', () => {
   // Confirmation dialog
   const confirmRequest = ref<ConfirmRequest | null>(null)
 
-  function confirm(opts: { title: string; message: string; confirmLabel?: string; danger?: boolean }): Promise<boolean> {
+  function confirm(opts: {
+    title: string
+    message: string
+    confirmLabel?: string
+    cancelLabel?: string
+    danger?: boolean
+  }): Promise<boolean> {
     confirmRequest.value?.resolve(false)
     return new Promise((resolve) => {
       confirmRequest.value = {
         title: opts.title,
         message: opts.message,
         confirmLabel: opts.confirmLabel ?? 'Confirm',
+        cancelLabel: opts.cancelLabel ?? 'Cancel',
         danger: opts.danger ?? false,
         resolve,
       }
