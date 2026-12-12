@@ -33,7 +33,20 @@ async function start() {
 
   // Refresh first, then convert anything saved offline (they share the one rate download).
   void rates.refreshIfStale().then(startPendingRateSync)
-  registerSW({ immediate: true })
+  registerSW({
+    immediate: true,
+    // Phones keep the app open (or frozen in the background) for days and rarely look for a new
+    // version. Check whenever the app comes back to the screen, and hourly while it is open;
+    // a new version then installs and the page reloads into it.
+    onRegisteredSW(_url, registration) {
+      if (!registration) return
+      const check = () => {
+        if (document.visibilityState === 'visible' && navigator.onLine) void registration.update().catch(() => {})
+      }
+      document.addEventListener('visibilitychange', check)
+      setInterval(check, 60 * 60 * 1000)
+    },
+  })
   // Download the receipt scanner in the background, so it already works on the trip without internet.
   setTimeout(() => void autoPrepareScanner(), 15_000)
 }
