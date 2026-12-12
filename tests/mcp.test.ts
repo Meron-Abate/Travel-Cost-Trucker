@@ -93,8 +93,34 @@ describe('MCP tools', () => {
     const out = r.structuredContent!
     expect(out.spent).toBeCloseTo(1000 * (160 / 3.6725) + 500, 0)
     expect(out.spent_today).toBe(500)
-    expect(out.days).toEqual({ total: 8, elapsed: 4, left: 5 })
+    expect(out.days).toEqual({ total: 8, elapsed_including_today: 4, left_including_today: 5, after_today: 4 })
     expect(Array.isArray(out.coach)).toBe(true)
+  })
+
+  it('parse_expenses keeps a quantity with its item ("hotel 3 nights 900 aed card")', async () => {
+    const r = await call('parse_expenses', { text: 'hotel 3 nights 900 aed card' })
+    expect(r.structuredContent!.expenses).toEqual([
+      expect.objectContaining({ description: 'Hotel 3 nights', amount: 900, currency: 'AED', category: 'accommodation', payment_method: 'card' }),
+    ])
+    const two = await call('parse_expenses', { text: '2 burger meal 40 aed and sim 10 gb 50' })
+    expect(two.structuredContent!.expenses).toEqual([
+      expect.objectContaining({ amount: 40, currency: 'AED' }),
+      expect.objectContaining({ amount: 50, currency: 'AED' }),
+    ])
+  })
+
+  it('trip_report gives a negative daily allowance once over budget', async () => {
+    const r = await call('trip_report', {
+      trip: { ...trip, budget: 1000, local_currency: 'ETB' },
+      expenses: [{ amount: 1500, currency: 'ETB', category: 'food', date: '2026-12-10' }],
+    })
+    expect(r.structuredContent!.over_budget).toBe(true)
+    expect(r.structuredContent!.daily_allowance).toBe(-100) // -500 over 5 days left
+  })
+
+  it('expenses_csv leaves the time empty when only a date was given', async () => {
+    const r = await call('expenses_csv', { trip, expenses: [{ description: 'Water', amount: 5, currency: 'ETB', date: '2026-12-10' }] })
+    expect(String(r.structuredContent!.csv)).toContain('2026-12-10,,Water,')
   })
 
   it('trip_report needs no rates when everything is in the budget currency', async () => {

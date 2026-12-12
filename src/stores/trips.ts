@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { expenseRepo, tripRepo } from '@/db/repositories'
 import { createId } from '@/services/id'
-import { tripStatus } from '@/services/dates'
+import { isValidDateKey, tripStatus } from '@/services/dates'
 import { buildSampleTrip } from '@/services/sampleData'
 import type { Trip, TripInput } from '@/types'
 import { useSettingsStore } from './settings'
@@ -34,7 +34,14 @@ export const useTripsStore = defineStore('trips', () => {
     if (settings.currentTripId !== id) await settings.update({ currentTripId: id })
   }
 
+  /** A trip ends on or after the day it starts; the form prevents it, this guards every other path. */
+  function checkDates(input: TripInput) {
+    if (!isValidDateKey(input.startDate) || !isValidDateKey(input.endDate)) throw new Error('Choose start and end dates.')
+    if (input.endDate < input.startDate) throw new Error('The start date cannot be after the end date.')
+  }
+
   async function createTrip(input: TripInput): Promise<Trip> {
+    checkDates(input)
     const now = new Date().toISOString()
     const trip: Trip = { ...input, name: input.name.trim(), destination: input.destination.trim(), id: createId(), createdAt: now, updatedAt: now }
     await tripRepo.put(trip)
@@ -46,6 +53,7 @@ export const useTripsStore = defineStore('trips', () => {
   async function updateTrip(id: string, input: TripInput) {
     const existing = trips.value.find((t) => t.id === id)
     if (!existing) throw new Error('Trip not found.')
+    checkDates(input)
     const expenses = useExpensesStore()
     if (input.currency !== existing.currency && expenses.forTrip(id).length > 0) {
       // Stored converted amounts are in the trip currency; changing it would silently corrupt totals.

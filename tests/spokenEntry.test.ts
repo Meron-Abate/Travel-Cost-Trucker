@@ -113,3 +113,13 @@ describe('speech → expenses', () => {
     expect(run('I bought mentos')).toEqual([['Mentos', null, null, 'food', null]])
   })
 })
+
+describe('quantities are not prices', () => {
+  it('keeps "3 nights" with the hotel', () => {
+    expect(normalizeSpoken('hotel 3 nights 900 aed card')).toBe('hotel 3 nights 900 aed card')
+  })
+  it('keeps "10 gb" and "2 people" with their items but still splits two priced items', () => {
+    expect(normalizeSpoken('sim 10 gb 50 dirhams taxi 30')).toBe('sim 10 gb 50 dirhams, taxi 30')
+    expect(normalizeSpoken('dinner for two people eighty')).toBe('dinner for 2 people 80')
+  })
+})

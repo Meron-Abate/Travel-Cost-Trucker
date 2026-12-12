@@ -198,7 +198,8 @@ function dateKey(v: unknown, what: string): string {
 }
 function dateTime(v: unknown, what: string): string {
   const s = str(v, what)
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T12:00`
+  // No time given: keep the date alone, so exports leave the time empty instead of inventing one.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s
   const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(s)
   if (!m) throw new InputError(`${what} must be YYYY-MM-DD or YYYY-MM-DDTHH:mm.`)
   return `${m[1]}T${m[2]}`
@@ -363,9 +364,16 @@ async function callTool(name: string, args: Json, ctx: McpContext): Promise<Json
         used_percent: roundTo(summary.utilization * 100, 1),
         over_budget: summary.overBudget,
         spent_today: summary.todaySpent,
-        days: { total: summary.daysTotal, elapsed: summary.daysElapsed, left: summary.daysLeft },
+        // Today counts as both elapsed and left (it is under way), so the two overlap by one day.
+        days: {
+          total: summary.daysTotal,
+          elapsed_including_today: summary.daysElapsed,
+          left_including_today: summary.daysLeft,
+          after_today: Math.max(0, summary.daysLeft - 1),
+        },
         daily_average: summary.dailyAverage,
-        daily_allowance: summary.dailyAllowance,
+        // Remaining budget per day left (today included); negative when already over budget.
+        daily_allowance: summary.daysLeft > 0 ? roundTo(summary.remaining / summary.daysLeft, 2) : null,
         by_category: categoryBreakdown(list, trip.currency).map((c) => ({ category: c.category, total: c.total, share: roundTo(c.share * 100, 1) })),
         coach: tips.map((t) => ({ tone: t.tone, title: t.title, body: t.body, ...(t.suggestedBudget ? { suggested_budget: t.suggestedBudget } : {}) })),
         source: attribution(allRates),

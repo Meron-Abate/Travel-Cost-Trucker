@@ -170,7 +170,14 @@ export function coachTips(input: CoachInput): CoachTip[] {
       id: 'over-budget',
       tone: 'alert',
       title: `You're ${money(-summary.remaining)} over budget`,
-      body: `You've spent ${money(summary.spent)} of ${money(trip.budget)}.${summary.daysLeft > 1 ? ` At your usual ${money(dailyPace)} a day for the remaining ${daysAfterToday} day${daysAfterToday === 1 ? '' : 's'}${planNeed ? ' plus your plans' : ''}, you'll need about ${money(suggested)} in total.` : ''} Raise the budget so your totals stay meaningful.`,
+      body:
+        `You've spent ${money(summary.spent)} of ${money(trip.budget)}.` +
+        (summary.daysLeft > 1
+          ? ` Your day-to-day spending (not counting flights, hotel and big one-off buys) is about ${money(dailyPace)} a day.` +
+            ` For the ${daysAfterToday} day${daysAfterToday === 1 ? '' : 's'} after today${planNeed ? ' plus your plans' : ''} that comes to about ${money(need)} in total;` +
+            ` a budget of ${money(suggested)} covers it with a small cushion.`
+          : '') +
+        ' Raise the budget so your totals stay meaningful.',
       action: 'raise-budget',
       suggestedBudget: suggested,
     })

@@ -125,6 +125,9 @@ const BETWEEN = /\b(?:and then|then|after that|also|plus|next)\b/gi
 
 const CURRENCY_AFTER = /^(aed|dhs?|dirhams?|usd|dollars?|bucks?|eur|euros?|gbp|pounds?|quid|sar|riyals?|rials?|etb|birr|cents?)$/i
 const PAYMENT_AFTER = /^(cash|card|visa|mastercard|debit|credit|transfer|telebirr)$/i
+/** A number before one of these is a quantity, not a price: "hotel 3 nights 900", "sim 10 gb 50". */
+const QUANTITY_UNIT =
+  /^(nights?|days?|weeks?|months?|hours?|hrs?|minutes?|mins?|people|persons?|pax|adults?|kids?|child(?:ren)?|tickets?|pieces?|pcs|items?|units?|rooms?|beds?|seats?|kg|kilos?|grams?|g|lbs?|litres?|liters?|l|ml|bottles?|cans?|cups?|packs?|boxes?|bags?|pairs?|courses?|gb|mb|km|miles?|times|x)$/i
 const PAYMENT_LEAD = /^(by|with|via|in|on|using|paid)$/i
 
 /**
@@ -198,7 +201,8 @@ export function normalizeSpoken(transcript: string): string {
     currentItem.push(w)
     const isPrice = /^\d+(?:\.\d+)?$/.test(w)
     const hasWordsBefore = currentItem.slice(0, -1).some((x) => /\p{L}/u.test(x))
-    if (!isPrice || !hasWordsBefore) continue
+    const isQuantity = QUANTITY_UNIT.test(out[i + 1] ?? '')
+    if (!isPrice || !hasWordsBefore || isQuantity) continue
     // Take a currency and a payment method that follow the price.
     let j = i + 1
     if (j < out.length && CURRENCY_AFTER.test(out[j]!)) currentItem.push(out[j++]!)

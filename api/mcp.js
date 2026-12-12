@@ -661,6 +661,8 @@ const LEAD_IN = /^(?:(?:ok(?:ay)?|so|um+|uh+|and)\s+)*(?:i\s+)?(?:just\s+)?(?:bo
 const BETWEEN = /\b(?:and then|then|after that|also|plus|next)\b/gi;
 const CURRENCY_AFTER = /^(aed|dhs?|dirhams?|usd|dollars?|bucks?|eur|euros?|gbp|pounds?|quid|sar|riyals?|rials?|etb|birr|cents?)$/i;
 const PAYMENT_AFTER = /^(cash|card|visa|mastercard|debit|credit|transfer|telebirr)$/i;
+/** A number before one of these is a quantity, not a price: "hotel 3 nights 900", "sim 10 gb 50". */
+const QUANTITY_UNIT = /^(nights?|days?|weeks?|months?|hours?|hrs?|minutes?|mins?|people|persons?|pax|adults?|kids?|child(?:ren)?|tickets?|pieces?|pcs|items?|units?|rooms?|beds?|seats?|kg|kilos?|grams?|g|lbs?|litres?|liters?|l|ml|bottles?|cans?|cups?|packs?|boxes?|bags?|pairs?|courses?|gb|mb|km|miles?|times|x)$/i;
 const PAYMENT_LEAD = /^(by|with|via|in|on|using|paid)$/i;
 /**
 * "I bought mentos for twenty dirhams then taxi thirty five by card"
@@ -709,7 +711,8 @@ function normalizeSpoken(transcript) {
 		currentItem.push(w);
 		const isPrice = /^\d+(?:\.\d+)?$/.test(w);
 		const hasWordsBefore = currentItem.slice(0, -1).some((x) => /\p{L}/u.test(x));
-		if (!isPrice || !hasWordsBefore) continue;
+		const isQuantity = QUANTITY_UNIT.test(out[i + 1] ?? "");
+		if (!isPrice || !hasWordsBefore || isQuantity) continue;
 		let j = i + 1;
 		if (j < out.length && CURRENCY_AFTER.test(out[j])) currentItem.push(out[j++]);
 		if (j + 1 < out.length && PAYMENT_LEAD.test(out[j]) && PAYMENT_AFTER.test(out[j + 1])) {
@@ -1006,7 +1009,7 @@ function coachTips(input) {
 		id: "over-budget",
 		tone: "alert",
 		title: `You're ${money(-summary.remaining)} over budget`,
-		body: `You've spent ${money(summary.spent)} of ${money(trip.budget)}.${summary.daysLeft > 1 ? ` At your usual ${money(dailyPace)} a day for the remaining ${daysAfterToday} day${daysAfterToday === 1 ? "" : "s"}${planNeed ? " plus your plans" : ""}, you'll need about ${money(suggested)} in total.` : ""} Raise the budget so your totals stay meaningful.`,
+		body: `You've spent ${money(summary.spent)} of ${money(trip.budget)}.` + (summary.daysLeft > 1 ? ` Your day-to-day spending (not counting flights, hotel and big one-off buys) is about ${money(dailyPace)} a day. For the ${daysAfterToday} day${daysAfterToday === 1 ? "" : "s"} after today${planNeed ? " plus your plans" : ""} that comes to about ${money(need)} in total; a budget of ${money(suggested)} covers it with a small cushion.` : "") + " Raise the budget so your totals stay meaningful.",
 		action: "raise-budget",
 		suggestedBudget: suggested
 	});
@@ -1406,7 +1409,7 @@ function dateKey(v, what) {
 }
 function dateTime(v, what) {
 	const s = str(v, what);
-	if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T12:00`;
+	if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
 	const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(s);
 	if (!m) throw new InputError(`${what} must be YYYY-MM-DD or YYYY-MM-DDTHH:mm.`);
 	return `${m[1]}T${m[2]}`;
@@ -1579,11 +1582,12 @@ async function callTool(name, args, ctx) {
 				spent_today: summary.todaySpent,
 				days: {
 					total: summary.daysTotal,
-					elapsed: summary.daysElapsed,
-					left: summary.daysLeft
+					elapsed_including_today: summary.daysElapsed,
+					left_including_today: summary.daysLeft,
+					after_today: Math.max(0, summary.daysLeft - 1)
 				},
 				daily_average: summary.dailyAverage,
-				daily_allowance: summary.dailyAllowance,
+				daily_allowance: summary.daysLeft > 0 ? roundTo(summary.remaining / summary.daysLeft, 2) : null,
 				by_category: categoryBreakdown(list, trip.currency).map((c) => ({
 					category: c.category,
 					total: c.total,

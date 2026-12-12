@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { Trip, TripInput, TripStatusSetting } from '@/types'
-import { addDays, deriveTripStatus, isValidDateKey, toDateKey } from '@/services/dates'
+import { addDays, daysInclusive, deriveTripStatus, isValidDateKey, toDateKey } from '@/services/dates'
 import { parseAmount } from '@/services/money'
 import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 
@@ -26,6 +26,18 @@ const form = reactive({
   status: (props.initial?.status ?? 'auto') as TripStatusSetting,
 })
 const submitted = ref(false)
+/** Show a date problem as soon as the dates are changed, not only on save. */
+const datesTouched = ref(false)
+
+// Moving the start past the end moves the end too, keeping the trip's length.
+watch(
+  () => form.startDate,
+  (start, before) => {
+    if (!isValidDateKey(start) || !isValidDateKey(form.endDate) || form.endDate >= start) return
+    const length = before && isValidDateKey(before) && form.endDate >= before ? daysInclusive(before, form.endDate) : 1
+    form.endDate = addDays(start, length - 1)
+  },
+)
 
 const derived = computed(() =>
   isValidDateKey(form.startDate) && isValidDateKey(form.endDate) ? deriveTripStatus(form.startDate, form.endDate) : null,
@@ -35,7 +47,7 @@ const errors = computed(() => {
   const e: Partial<Record<'name' | 'dates' | 'budget', string>> = {}
   if (!form.name.trim()) e.name = 'Give the trip a name.'
   if (!isValidDateKey(form.startDate) || !isValidDateKey(form.endDate)) e.dates = 'Choose start and end dates.'
-  else if (form.endDate < form.startDate) e.dates = 'The end date must be on or after the start date.'
+  else if (form.endDate < form.startDate) e.dates = 'The start date cannot be after the end date.'
   const budget = parseAmount(form.budget)
   if (budget === null || budget <= 0) e.budget = 'Enter a budget greater than zero.'
   return e
@@ -72,13 +84,21 @@ function submit() {
     <div class="grid grid-cols-2 gap-3">
       <div>
         <label for="trip-start" class="label">Start date</label>
-        <input id="trip-start" v-model="form.startDate" type="date" class="input" />
+        <input id="trip-start" v-model="form.startDate" type="date" class="input" :aria-invalid="!!errors.dates && (submitted || datesTouched)" @change="datesTouched = true" />
       </div>
       <div>
         <label for="trip-end" class="label">End date</label>
-        <input id="trip-end" v-model="form.endDate" type="date" class="input" :min="form.startDate" />
+        <input
+          id="trip-end"
+          v-model="form.endDate"
+          type="date"
+          class="input"
+          :min="form.startDate"
+          :aria-invalid="!!errors.dates && (submitted || datesTouched)"
+          @change="datesTouched = true"
+        />
       </div>
-      <p v-if="submitted && errors.dates" class="field-error col-span-2 -mt-2">{{ errors.dates }}</p>
+      <p v-if="(submitted || datesTouched) && errors.dates" class="field-error col-span-2 -mt-2" role="alert">{{ errors.dates }}</p>
     </div>
     <div class="grid grid-cols-[1fr_8.5rem] gap-3">
       <div>
