@@ -4,6 +4,7 @@ import type { Trip, TripInput, TripStatusSetting } from '@/types'
 import { addDays, daysInclusive, deriveTripStatus, isValidDateKey, toDateKey } from '@/services/dates'
 import { parseAmount } from '@/services/money'
 import CurrencySelect from '@/components/ui/CurrencySelect.vue'
+import DateRangePicker from '@/components/ui/DateRangePicker.vue'
 
 const props = defineProps<{
   initial?: Trip | null
@@ -81,24 +82,17 @@ function submit() {
       <label for="trip-dest" class="label">Destination</label>
       <input id="trip-dest" v-model="form.destination" class="input" placeholder="Dubai, UAE" autocomplete="off" />
     </div>
-    <div class="grid grid-cols-2 gap-3">
-      <div>
-        <label for="trip-start" class="label">Start date</label>
-        <input id="trip-start" v-model="form.startDate" type="date" class="input" :aria-invalid="!!errors.dates && (submitted || datesTouched)" @change="datesTouched = true" />
-      </div>
-      <div>
-        <label for="trip-end" class="label">End date</label>
-        <input
-          id="trip-end"
-          v-model="form.endDate"
-          type="date"
-          class="input"
-          :min="form.startDate"
-          :aria-invalid="!!errors.dates && (submitted || datesTouched)"
-          @change="datesTouched = true"
-        />
-      </div>
-      <p v-if="(submitted || datesTouched) && errors.dates" class="field-error col-span-2 -mt-2" role="alert">{{ errors.dates }}</p>
+    <div>
+      <span id="trip-dates-label" class="label">Trip dates</span>
+      <DateRangePicker
+        id="trip-dates"
+        v-model:start="form.startDate"
+        v-model:end="form.endDate"
+        aria-labelledby="trip-dates-label"
+        :invalid="(submitted || datesTouched) && !!errors.dates"
+        @update:end="datesTouched = true"
+      />
+      <p v-if="(submitted || datesTouched) && errors.dates" class="field-error" role="alert">{{ errors.dates }}</p>
     </div>
     <div class="grid grid-cols-[1fr_8.5rem] gap-3">
       <div>
