@@ -118,6 +118,20 @@
   .label {
     @apply mb-1.5 block text-xs font-medium text-muted;
   }
+  .label-icon {
+    @apply flex items-center gap-1.5;
+  }
+  /* On/off switch for a checkbox with role="switch" */
+  .switch {
+    @apply relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border border-line bg-navy-2 transition-colors checked:border-transparent checked:bg-accent focus-visible:ring-2 focus-visible:ring-electric/40 focus-visible:outline-none;
+  }
+  .switch::after {
+    content: '';
+    @apply absolute top-0.5 left-0.5 size-[1.125rem] rounded-full bg-cloud shadow transition-transform;
+  }
+  .switch:checked::after {
+    @apply translate-x-5 bg-white;
+  }
   .field-error {
     @apply mt-1 text-xs text-danger;
   }

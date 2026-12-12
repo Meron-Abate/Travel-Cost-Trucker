@@ -5,6 +5,7 @@ import { addDays, daysInclusive, deriveTripStatus, isValidDateKey, toDateKey } f
 import { parseAmount } from '@/services/money'
 import CurrencySelect from '@/components/ui/CurrencySelect.vue'
 import DateRangePicker from '@/components/ui/DateRangePicker.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 
 const props = defineProps<{
   initial?: Trip | null
@@ -74,16 +75,16 @@ function submit() {
 <template>
   <form class="space-y-4" novalidate @submit.prevent="submit">
     <div>
-      <label for="trip-name" class="label">Trip name</label>
+      <label for="trip-name" class="label label-icon"><AppIcon name="map" :size="13" class="text-electric" /> Trip name</label>
       <input id="trip-name" v-model="form.name" class="input" placeholder="Dubai, December" autocomplete="off" />
       <p v-if="submitted && errors.name" class="field-error">{{ errors.name }}</p>
     </div>
     <div>
-      <label for="trip-dest" class="label">Destination</label>
+      <label for="trip-dest" class="label label-icon"><AppIcon name="plane" :size="13" class="text-electric" /> Destination</label>
       <input id="trip-dest" v-model="form.destination" class="input" placeholder="Dubai, UAE" autocomplete="off" />
     </div>
     <div>
-      <span id="trip-dates-label" class="label">Trip dates</span>
+      <span id="trip-dates-label" class="label label-icon"><AppIcon name="calendar" :size="13" class="text-electric" /> Trip dates</span>
       <DateRangePicker
         id="trip-dates"
         v-model:start="form.startDate"
@@ -96,7 +97,7 @@ function submit() {
     </div>
     <div class="grid grid-cols-[1fr_8.5rem] gap-3">
       <div>
-        <label for="trip-budget" class="label">Total budget</label>
+        <label for="trip-budget" class="label label-icon"><AppIcon name="bag" :size="13" class="text-electric" /> Total budget</label>
         <input
           id="trip-budget"
           v-model="form.budget"
@@ -107,7 +108,7 @@ function submit() {
         />
       </div>
       <div>
-        <label for="trip-currency" class="label">Budget currency</label>
+        <label for="trip-currency" class="label label-icon"><AppIcon name="convert" :size="13" class="text-electric" /> Budget currency</label>
         <CurrencySelect id="trip-currency" v-model="form.currency" compact :disabled="currencyLocked" label="Budget currency" />
       </div>
       <p v-if="submitted && errors.budget" class="field-error col-span-2 -mt-2">{{ errors.budget }}</p>
@@ -117,7 +118,7 @@ function submit() {
       </p>
     </div>
     <div>
-      <label for="trip-local" class="label">Local currency at destination</label>
+      <label for="trip-local" class="label label-icon"><AppIcon name="map" :size="13" class="text-electric" /> Local currency at destination</label>
       <CurrencySelect id="trip-local" v-model="form.localCurrency" label="Local currency at destination" />
       <p class="mt-1 text-xs text-muted">
         <template v-if="form.localCurrency !== form.currency">
@@ -126,14 +127,32 @@ function submit() {
         <template v-else>Same as the budget currency, so no conversion is needed.</template>
       </p>
     </div>
-    <div>
-      <label for="trip-status" class="label">Status</label>
-      <select id="trip-status" v-model="form.status" class="input">
-        <option value="auto">Automatic from dates{{ derived ? ` (${derived})` : '' }}</option>
-        <option value="upcoming">Upcoming</option>
-        <option value="active">Active</option>
-        <option value="completed">Completed</option>
-      </select>
+    <div class="rounded-xl border border-line bg-midnight/40 p-3">
+      <label class="flex cursor-pointer items-center justify-between gap-3">
+        <span class="text-sm">
+          <span class="flex items-center gap-1.5 font-medium">
+            <AppIcon name="clock" :size="14" class="text-electric" /> Status from the dates
+          </span>
+          <span class="mt-0.5 block text-xs text-muted">
+            {{ form.status === 'auto' ? `Now ${derived ?? '…'}; it changes by itself as the trip goes on.` : 'Set by hand below.' }}
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          class="switch"
+          :checked="form.status === 'auto'"
+          @change="form.status = ($event.target as HTMLInputElement).checked ? 'auto' : (derived ?? 'upcoming')"
+        />
+      </label>
+      <div v-if="form.status !== 'auto'" class="mt-3">
+        <label for="trip-status" class="label">Status</label>
+        <select id="trip-status" v-model="form.status" class="input">
+          <option value="upcoming">Upcoming</option>
+          <option value="active">Active</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
     </div>
     <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
       <button v-if="cancellable" type="button" class="btn btn-secondary" @click="emit('cancel')">Cancel</button>
