@@ -73,15 +73,18 @@ function submit() {
 </script>
 
 <template>
-  <form class="space-y-4" novalidate @submit.prevent="submit">
-    <div>
-      <label for="trip-name" class="label label-icon"><AppIcon name="map" :size="13" class="text-electric" /> Trip name</label>
-      <input id="trip-name" v-model="form.name" class="input" placeholder="Dubai, December" autocomplete="off" />
-      <p v-if="submitted && errors.name" class="field-error">{{ errors.name }}</p>
-    </div>
-    <div>
-      <label for="trip-dest" class="label label-icon"><AppIcon name="plane" :size="13" class="text-electric" /> Destination</label>
-      <input id="trip-dest" v-model="form.destination" class="input" placeholder="Dubai, UAE" autocomplete="off" />
+  <form class="space-y-3 sm:space-y-4" novalidate @submit.prevent="submit">
+    <!-- Phones: everything fits on one screen, so related fields share a row and hints stay short. -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="min-w-0">
+        <label for="trip-name" class="label label-icon"><AppIcon name="map" :size="13" class="text-electric" /> Trip name</label>
+        <input id="trip-name" v-model="form.name" class="input max-sm:h-10" placeholder="Dubai, December" autocomplete="off" />
+      </div>
+      <div class="min-w-0">
+        <label for="trip-dest" class="label label-icon"><AppIcon name="plane" :size="13" class="text-electric" /> Destination</label>
+        <input id="trip-dest" v-model="form.destination" class="input max-sm:h-10" placeholder="Dubai, UAE" autocomplete="off" />
+      </div>
+      <p v-if="submitted && errors.name" class="field-error col-span-2 -mt-2">{{ errors.name }}</p>
     </div>
     <div>
       <span id="trip-dates-label" class="label label-icon"><AppIcon name="calendar" :size="13" class="text-electric" /> Trip dates</span>
@@ -95,46 +98,44 @@ function submit() {
       />
       <p v-if="(submitted || datesTouched) && errors.dates" class="field-error" role="alert">{{ errors.dates }}</p>
     </div>
-    <div class="grid grid-cols-[1fr_8.5rem] gap-3">
-      <div>
-        <label for="trip-budget" class="label label-icon"><AppIcon name="bag" :size="13" class="text-electric" /> Total budget</label>
+    <div class="grid grid-cols-[minmax(0,1fr)_5.75rem_5.75rem] gap-2 sm:gap-3">
+      <div class="min-w-0">
+        <label for="trip-budget" class="label label-icon"><AppIcon name="bag" :size="13" class="text-electric" /> Budget</label>
         <input
           id="trip-budget"
           v-model="form.budget"
-          class="input num"
+          class="input num max-sm:h-10"
           inputmode="decimal"
           placeholder="2,500"
           autocomplete="off"
         />
       </div>
       <div>
-        <label for="trip-currency" class="label label-icon"><AppIcon name="convert" :size="13" class="text-electric" /> Budget currency</label>
+        <label for="trip-currency" class="label label-icon"><AppIcon name="convert" :size="13" class="text-electric" /> In</label>
         <CurrencySelect id="trip-currency" v-model="form.currency" compact :disabled="currencyLocked" label="Budget currency" />
       </div>
-      <p v-if="submitted && errors.budget" class="field-error col-span-2 -mt-2">{{ errors.budget }}</p>
-      <p class="col-span-2 -mt-1 text-xs text-muted">
+      <div>
+        <label for="trip-local" class="label label-icon"><AppIcon name="map" :size="13" class="text-electric" /> Spend in</label>
+        <CurrencySelect id="trip-local" v-model="form.localCurrency" compact label="Local currency at destination" />
+      </div>
+      <p v-if="submitted && errors.budget" class="field-error col-span-3 -mt-1">{{ errors.budget }}</p>
+      <p class="col-span-3 -mt-1 text-[11px] leading-snug text-muted sm:text-xs">
         <template v-if="currencyLocked">The budget currency is locked because expenses are already converted into it.</template>
-        <template v-else>Use the currency you have now, e.g. Birr. Every expense is converted into it for exact totals.</template>
-      </p>
-    </div>
-    <div>
-      <label for="trip-local" class="label label-icon"><AppIcon name="map" :size="13" class="text-electric" /> Local currency at destination</label>
-      <CurrencySelect id="trip-local" v-model="form.localCurrency" label="Local currency at destination" />
-      <p class="mt-1 text-xs text-muted">
-        <template v-if="form.localCurrency !== form.currency">
-          The dashboard can show your budget in {{ form.localCurrency }}. Set the exchange rate you actually get once you know it.
+        <template v-else-if="form.localCurrency !== form.currency">
+          Totals in {{ form.currency }}, prices at the destination in {{ form.localCurrency }}.
         </template>
-        <template v-else>Same as the budget currency, so no conversion is needed.</template>
+        <template v-else>Totals and prices both in {{ form.currency }}.</template>
       </p>
     </div>
-    <div class="rounded-xl border border-line bg-midnight/40 p-3">
+    <div class="rounded-xl border border-line bg-midnight/40 px-3 py-2 sm:py-2.5">
       <label class="flex cursor-pointer items-center justify-between gap-3">
-        <span class="text-sm">
+        <span class="min-w-0 text-sm">
           <span class="flex items-center gap-1.5 font-medium">
-            <AppIcon name="clock" :size="14" class="text-electric" /> Status from the dates
+            <AppIcon name="clock" :size="14" class="shrink-0 text-electric" /> Status from the dates
+            <span v-if="form.status === 'auto' && derived" class="font-normal text-muted sm:hidden">· {{ derived }}</span>
           </span>
-          <span class="mt-0.5 block text-xs text-muted">
-            {{ form.status === 'auto' ? `Now ${derived ?? '…'}; it changes by itself as the trip goes on.` : 'Set by hand below.' }}
+          <span class="mt-0.5 hidden truncate text-xs text-muted sm:block">
+            {{ form.status === 'auto' ? `Now ${derived ?? '…'}, updates by itself` : 'Set by hand below' }}
           </span>
         </span>
         <input
@@ -147,16 +148,16 @@ function submit() {
       </label>
       <div v-if="form.status !== 'auto'" class="mt-3">
         <label for="trip-status" class="label">Status</label>
-        <select id="trip-status" v-model="form.status" class="input">
+        <select id="trip-status" v-model="form.status" class="input max-sm:h-10">
           <option value="upcoming">Upcoming</option>
           <option value="active">Active</option>
           <option value="completed">Completed</option>
         </select>
       </div>
     </div>
-    <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-      <button v-if="cancellable" type="button" class="btn btn-secondary" @click="emit('cancel')">Cancel</button>
-      <button type="submit" class="btn btn-primary" :disabled="busy">{{ submitLabel }}</button>
+    <div class="flex gap-2 pt-1 sm:justify-end sm:pt-2">
+      <button v-if="cancellable" type="button" class="btn btn-secondary flex-1 sm:flex-none" @click="emit('cancel')">Cancel</button>
+      <button type="submit" class="btn btn-primary flex-1 sm:flex-none" :disabled="busy">{{ submitLabel }}</button>
     </div>
   </form>
 </template>

@@ -64,7 +64,7 @@ async function useSample() {
       <div class="setup-shade absolute inset-0" />
     </div>
 
-    <header class="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 pt-5 sm:px-8">
+    <header class="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-4 pt-3 sm:px-8 sm:pt-5">
       <BrandMark />
       <button
         type="button"
@@ -78,11 +78,11 @@ async function useSample() {
     </header>
 
     <main
-      class="relative z-10 mx-auto grid max-w-7xl items-center gap-8 px-5 pt-6 pb-10 sm:px-8 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)_minmax(0,0.55fr)] lg:gap-10 lg:pt-0"
+      class="relative z-10 mx-auto grid max-w-7xl items-center gap-3 px-4 pt-3 pb-6 sm:gap-8 sm:px-8 sm:pt-6 sm:pb-10 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)_minmax(0,0.55fr)] lg:gap-10 lg:pt-0"
     >
       <!-- Headline -->
-      <section class="max-w-md pt-2 lg:pt-24">
-        <h1 class="text-4xl leading-[1.05] font-bold tracking-tight sm:text-5xl lg:text-6xl">
+      <section class="max-w-md sm:pt-2 lg:pt-24">
+        <h1 class="text-2xl leading-[1.1] font-bold tracking-tight sm:text-5xl sm:leading-[1.05] lg:text-6xl">
           Plan your next
           <span class="relative inline-block">
             <span class="setup-gradient">Adventure</span>
@@ -97,8 +97,8 @@ async function useSample() {
             </svg>
           </span>
         </h1>
-        <p class="mt-5 max-w-xs text-sm text-muted sm:text-base">You travel. You enjoy the journey. We'll handle the numbers.</p>
-        <ul class="mt-6 flex gap-6">
+        <p class="mt-5 hidden max-w-xs text-sm text-muted sm:block sm:text-base">You travel. You enjoy the journey. We'll handle the numbers.</p>
+        <ul class="mt-6 hidden gap-6 sm:flex">
           <li v-for="f in features" :key="f.label" class="flex flex-col items-center gap-1.5 text-center">
             <span class="glass flex size-10 items-center justify-center rounded-xl text-electric">
               <AppIcon :name="f.icon" :size="18" />
@@ -110,14 +110,14 @@ async function useSample() {
 
       <!-- Trip form on glass -->
       <div class="w-full">
-        <div class="setup-card rounded-3xl p-5 sm:p-6">
-          <div class="mb-5 flex items-center gap-3">
-            <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-electric/15 text-electric ring-1 ring-electric/30">
+        <div class="setup-card rounded-3xl p-4 sm:p-6">
+          <div class="mb-2.5 flex items-center gap-3 sm:mb-5">
+            <span class="hidden size-11 shrink-0 items-center justify-center rounded-2xl sm:flex bg-electric/15 text-electric ring-1 ring-electric/30">
               <AppIcon name="plane" :size="20" />
             </span>
             <div>
               <h2 class="text-lg font-semibold tracking-tight">{{ isFirst ? 'Create your trip' : 'New trip' }}</h2>
-              <p class="text-xs text-muted">Start a journey: set a budget and the currency you want totals in.</p>
+              <p class="hidden text-xs text-muted sm:block">Start a journey: set a budget and the currency you want totals in.</p>
             </div>
           </div>
           <TripForm
@@ -128,7 +128,7 @@ async function useSample() {
             @cancel="router.push('/dashboard')"
           />
         </div>
-        <p v-if="isFirst" class="mt-5 text-center text-sm text-muted">
+        <p v-if="isFirst" class="mt-3 text-center text-sm text-muted sm:mt-5">
           Just looking?
           <button type="button" class="font-medium text-electric hover:text-cloud" @click="useSample">Explore with sample data</button>
         </p>

@@ -14,7 +14,7 @@ const model = defineModel<CurrencyCode>({ required: true })
       v-model="model"
       :aria-label="label ?? 'Currency'"
       :disabled="disabled"
-      class="input cursor-pointer appearance-none pr-9 font-semibold"
+      class="input cursor-pointer appearance-none pr-9 font-semibold max-sm:h-10"
     >
       <option v-for="c in CURRENCIES" :key="c.code" :value="c.code">
         {{ compact ? c.code : `${c.code} · ${c.name}` }}
