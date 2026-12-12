@@ -77,8 +77,9 @@ async function useSample() {
       </button>
     </header>
 
+    <!-- Headline and form sit in the middle of the screen below the top bar, on every phone size -->
     <main
-      class="relative z-10 mx-auto grid max-w-7xl items-center gap-3 px-4 pt-3 pb-6 sm:gap-8 sm:px-8 sm:pt-6 sm:pb-10 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)_minmax(0,0.55fr)] lg:gap-10 lg:pt-0"
+      class="relative z-10 mx-auto grid min-h-[calc(100dvh-3.5rem)] max-w-7xl content-center items-center gap-3 px-4 py-2 sm:min-h-[calc(100dvh-4.5rem)] sm:gap-8 sm:px-8 sm:py-8 lg:min-h-[calc(100dvh-5rem)] [@media(min-height:600px)]:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)_minmax(0,0.55fr)] lg:gap-10 lg:pt-0"
     >
       <!-- Headline -->
       <section class="max-w-md sm:pt-2 lg:pt-24">
