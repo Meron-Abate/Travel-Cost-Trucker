@@ -25,6 +25,8 @@ export interface BackupReceipt {
 
 export interface BackupFile {
   app: typeof BACKUP_APP
+  /** For anyone who opens the file. */
+  about?: string
   version: number
   exportedAt: string
   data: {
@@ -88,6 +90,7 @@ export async function createBackup(opts: { receipts: boolean }): Promise<BackupF
   }
   return {
     app: BACKUP_APP,
+    about: 'Travel Ledger backup. To bring it back, open Travel Ledger: Settings > Backup > Restore from a file. To read your expenses, use Reports > PDF report or Export CSV instead.',
     version: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     data: {

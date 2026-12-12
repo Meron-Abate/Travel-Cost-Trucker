@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { ExpenseCategory } from '@/types'
 import { useCurrentTrip } from '@/composables/useCurrentTrip'
 import { useUiStore } from '@/stores/ui'
+import { useRouter } from 'vue-router'
 import { CATEGORIES, categoryLabel, paymentLabel } from '@/constants/categories'
 import {
   categoryBreakdown,
@@ -29,6 +30,7 @@ import TrendChart from '@/components/charts/TrendChart.vue'
 type Period = 'trip' | '7d' | 'today' | 'custom'
 
 const ui = useUiStore()
+const router = useRouter()
 const { trip, expenses, summary } = useCurrentTrip()
 const today = toDateKey()
 
@@ -85,6 +87,14 @@ const peakDay = computed(() => daily.value.reduce((best, d) => (d.total > (best?
 
 const money = (v: number) => formatMoney(v, currency.value)
 
+/** The printable report for the same period and categories; the print sheet saves it as a PDF. */
+function openPdf() {
+  void router.push({
+    path: '/reports/print',
+    query: { from: range.value.start, to: range.value.end, ...(categories.value.length ? { cats: categories.value.join(',') } : {}) },
+  })
+}
+
 function exportCsv() {
   downloadText(csvFileName(trip.value, 'report'), expensesToCsv(filtered.value))
   ui.toast(`Exported ${filtered.value.length} expense${filtered.value.length === 1 ? '' : 's'} to CSV`)
@@ -98,13 +108,18 @@ function exportCsv() {
         <h1 class="text-2xl font-semibold tracking-tight">Reports</h1>
         <p class="mt-0.5 text-sm text-muted">{{ formatDateRange(range.start, range.end) }} · in {{ currency }}</p>
       </div>
-      <button type="button" class="btn btn-secondary" :disabled="!filtered.length" @click="exportCsv">
-        <AppIcon name="download" :size="16" /> Export CSV
-      </button>
+      <div class="flex gap-2" data-tour="rep-export">
+        <button type="button" class="btn btn-primary" :disabled="!filtered.length" @click="openPdf">
+          <AppIcon name="receipt" :size="16" /> PDF report
+        </button>
+        <button type="button" class="btn btn-secondary" :disabled="!filtered.length" @click="exportCsv">
+          <AppIcon name="download" :size="16" /> Export CSV
+        </button>
+      </div>
     </div>
 
     <!-- Filters: one row above the charts -->
-    <section class="card space-y-4 p-4">
+    <section class="card space-y-4 p-4" data-tour="rep-filters">
       <div class="flex flex-wrap items-end gap-3">
         <SegmentedControl
           v-model="period"
@@ -166,7 +181,7 @@ function exportCsv() {
     />
 
     <template v-else>
-      <section class="card p-5">
+      <section class="card p-5" data-tour="rep-charts">
         <h2 class="text-sm font-semibold">Daily spending</h2>
         <p class="mb-4 text-xs text-muted">Tap or hover a day for details. Today is highlighted.</p>
         <DailyBarChart :data="daily" :currency="currency" :highlight-date="today" />

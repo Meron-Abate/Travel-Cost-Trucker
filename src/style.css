@@ -225,6 +225,14 @@ html.theme-bright body {
     radial-gradient(50rem 30rem at 50% 115%, rgb(191 219 254 / 0.6), transparent 62%),
     url('/globe-lines.svg');
 }
+/* The printable report is always white, also when printing from Night */
+html.printing-report {
+  color-scheme: light; /* also paints the page margins white */
+}
+html.printing-report,
+html.printing-report body {
+  background: #fff !important;
+}
 html.theme-bright .night-only {
   display: none;
 }

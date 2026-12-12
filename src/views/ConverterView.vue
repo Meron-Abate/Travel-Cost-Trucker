@@ -102,7 +102,7 @@ function addAsExpense() {
 
     <div class="grid gap-5 lg:grid-cols-5">
       <!-- Converter -->
-      <section class="card p-5 sm:p-6 lg:col-span-3">
+      <section class="card p-5 sm:p-6 lg:col-span-3" data-tour="conv-amount">
         <label for="conv-amount" class="label">Amount</label>
         <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_7.5rem]">
           <input
@@ -144,7 +144,7 @@ function addAsExpense() {
           </span>
         </div>
 
-        <div class="mt-5 grid grid-cols-[auto_1fr] gap-2 sm:flex sm:justify-end">
+        <div class="mt-5 grid grid-cols-[auto_1fr] gap-2 sm:flex sm:justify-end" data-tour="conv-actions">
           <button
             type="button"
             class="btn btn-secondary"
@@ -165,7 +165,7 @@ function addAsExpense() {
       </section>
 
       <!-- Rate sources -->
-      <div class="space-y-3 lg:col-span-2" role="radiogroup" aria-label="Rate source">
+      <div class="space-y-3 lg:col-span-2" role="radiogroup" aria-label="Rate source" data-tour="conv-source">
         <p class="eyebrow">Rate source</p>
         <OnlineRateCard :from="from" :to="to" :selected="source === 'online'" @select="source = 'online'" />
         <CustomRateCard :from="from" :to="to" :selected="source === 'custom'" @select="source = 'custom'" />

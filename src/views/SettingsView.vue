@@ -23,6 +23,7 @@ import SettingsSection from '@/components/settings/SettingsSection.vue'
 import CustomRatesManager from '@/components/settings/CustomRatesManager.vue'
 import OfflineReadiness from '@/components/settings/OfflineReadiness.vue'
 import BackupRestore from '@/components/settings/BackupRestore.vue'
+import { useTour } from '@/composables/useTour'
 
 const router = useRouter()
 const trips = useTripsStore()
@@ -98,6 +99,17 @@ async function loadSample() {
   router.push('/dashboard')
 }
 
+const tour = useTour()
+const toursOn = computed({
+  get: () => (tour.enabled.value ? 'on' : 'off'),
+  set: (v: string) => void tour.setEnabled(v === 'on'),
+})
+async function replayTours() {
+  await tour.replayAll()
+  ui.toast('Tours are back on. Each page shows its tour the next time you open it.')
+  tour.startForRoute('settings')
+}
+
 async function removeSample() {
   const ok = await ui.confirm({
     title: 'Remove sample data?',
@@ -161,7 +173,27 @@ async function deleteEverything() {
     </SettingsSection>
 
     <SettingsSection
+      id="tours"
+      data-tour="set-tours"
+      title="Guided tours"
+      description="A short tour of each page the first time you open it. You can also tap ? at the top to replay the tour of the page you are on."
+    >
+      <div class="flex flex-wrap items-center gap-3">
+        <SegmentedControl
+          v-model="toursOn"
+          label="Guided tours"
+          :options="[
+            { value: 'on', label: 'On' },
+            { value: 'off', label: 'Off' },
+          ]"
+        />
+        <button type="button" class="btn btn-secondary btn-sm" @click="replayTours"><AppIcon name="refresh" :size="14" /> Replay all tours</button>
+      </div>
+    </SettingsSection>
+
+    <SettingsSection
       id="backup"
+      data-tour="set-backup"
       title="Backup"
       description="Your data lives only on this device. Keep a backup file so a lost phone or cleared browser does not take your trips with it."
     >
@@ -170,6 +202,7 @@ async function deleteEverything() {
 
     <SettingsSection
       id="offline"
+      data-tour="set-offline"
       title="Offline"
       description="Abroad without a SIM? Check these before you go. Expenses, receipts and conversions keep working with no internet."
     >
@@ -191,7 +224,7 @@ async function deleteEverything() {
       />
     </SettingsSection>
 
-    <SettingsSection id="trips" title="Trips" description="Each trip keeps its own budget and expenses. The selected trip drives the dashboard, expenses and reports.">
+    <SettingsSection id="trips" data-tour="set-trips" title="Trips" description="Each trip keeps its own budget and expenses. The selected trip drives the dashboard, expenses and reports.">
       <template #action>
         <RouterLink to="/setup?new=1" class="btn btn-primary btn-sm"><AppIcon name="plus" :size="15" /> New trip</RouterLink>
       </template>

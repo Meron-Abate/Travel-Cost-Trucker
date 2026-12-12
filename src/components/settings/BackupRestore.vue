@@ -61,5 +61,13 @@ const due = computed(() => ownExpenses.value > 0 && (!last.value || Date.now() -
       The backup is one file with your trips, expenses, plans, custom rates and preferences. Save it to Files, iCloud Drive or send it to
       yourself. It never leaves your phone unless you share it.
     </p>
+    <p class="flex items-start gap-2 rounded-lg bg-electric/10 px-3 py-2 text-xs text-muted">
+      <AppIcon name="lightbulb" :size="14" class="mt-px shrink-0 text-electric" />
+      <span>
+        This file is for restoring into Travel Ledger, not for reading. To see or share your spending, use
+        <RouterLink to="/reports" class="font-medium text-electric">Reports</RouterLink> → <b class="font-medium text-cloud">PDF report</b> or
+        <b class="font-medium text-cloud">Export CSV</b>.
+      </span>
+    </p>
   </div>
 </template>

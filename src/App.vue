@@ -8,6 +8,7 @@ import TripEditSheet from '@/components/trips/TripEditSheet.vue'
 import PlanSheet from '@/components/plans/PlanSheet.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
+import TourOverlay from '@/components/ui/TourOverlay.vue'
 
 const route = useRoute()
 </script>
@@ -26,6 +27,7 @@ const route = useRoute()
     <ExpenseSheet />
     <TripEditSheet />
     <PlanSheet />
+    <TourOverlay />
   </div>
   <ConfirmDialog />
   <ToastHost />

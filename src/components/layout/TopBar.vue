@@ -5,6 +5,8 @@ import { useUiStore } from '@/stores/ui'
 import { useSettingsStore } from '@/stores/settings'
 import { useOnline } from '@/composables/useOnline'
 import { toggleAppearance } from '@/composables/useTheme'
+import { useTour } from '@/composables/useTour'
+import { useRoute } from 'vue-router'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import TripSwitcher from './TripSwitcher.vue'
 
@@ -13,6 +15,9 @@ const settings = useSettingsStore()
 const online = useOnline()
 const isBright = computed(() => settings.settings.appearance === 'bright')
 const router = useRouter()
+const route = useRoute()
+const tour = useTour()
+const pageHasTour = computed(() => tour.hasTour(route.name as string))
 
 // Search: opens Expenses filtered by the text (descriptions, notes, categories, amounts).
 const query = ref('')
@@ -37,7 +42,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <header class="sticky top-0 z-20 border-b border-white/[0.05] bg-midnight/60 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
     <div class="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 md:px-8">
-      <TripSwitcher class="min-w-0 flex-1 lg:flex-none" />
+      <TripSwitcher class="min-w-0 flex-1 lg:flex-none" data-tour="trip-switcher" />
       <form class="relative hidden flex-1 lg:block" role="search" @submit.prevent="search">
         <AppIcon name="search" :size="16" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
         <label for="top-search" class="sr-only">Search expenses</label>
@@ -66,6 +71,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <span class="hidden sm:inline">Offline — saved rates in use</span>
       </span>
       <button
+        v-if="pageHasTour"
+        type="button"
+        class="icon-btn size-10 border border-line"
+        data-tour="help"
+        aria-label="Tour of this page"
+        title="Tour of this page"
+        @click="tour.startForRoute(route.name as string)"
+      >
+        <AppIcon name="help" :size="18" />
+      </button>
+      <button
         type="button"
         class="icon-btn size-10 border border-line"
         :aria-label="isBright ? 'Switch to dark mode' : 'Switch to bright mode'"
@@ -74,7 +90,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       >
         <AppIcon :name="isBright ? 'moon' : 'sun'" :size="18" />
       </button>
-      <button type="button" class="btn btn-primary h-10 px-3 sm:px-4" @click="ui.openNewExpense()">
+      <button type="button" class="btn btn-primary h-10 px-3 sm:px-4" data-tour="add-expense" @click="ui.openNewExpense()">
         <AppIcon name="plus" />
         <span class="hidden sm:inline">Add expense</span>
         <span class="sr-only sm:hidden">Add expense</span>

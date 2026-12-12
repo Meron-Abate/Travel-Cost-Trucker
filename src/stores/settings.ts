@@ -19,6 +19,7 @@ export function defaultSettings(): Settings {
       { from: 'USD', to: 'AED' },
     ],
     converter: { from: 'AED', to: 'ETB', amount: '100', source: 'online' },
+    tours: { enabled: true, seen: [] },
   }
 }
 
@@ -41,6 +42,10 @@ export const useSettingsStore = defineStore('settings', () => {
         displayName: typeof rest.displayName === 'string' ? rest.displayName : '',
         converter: { ...defaults.converter, ...rest.converter },
         equivalentCurrencies: (rest.equivalentCurrencies ?? defaults.equivalentCurrencies).filter(isCurrencyCode),
+        tours: {
+          enabled: rest.tours?.enabled !== false,
+          seen: Array.isArray(rest.tours?.seen) ? rest.tours.seen.filter((x): x is string => typeof x === 'string') : [],
+        },
       }
     }
   }

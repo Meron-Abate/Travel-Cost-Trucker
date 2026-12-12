@@ -58,7 +58,7 @@ const shoppingEstimate = computed(() =>
 
     <!-- Progress overview -->
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
-      <section class="card col-span-2 p-5 lg:col-span-1">
+      <section class="card col-span-2 p-5 lg:col-span-1" data-tour="plans-progress">
         <div class="flex items-end justify-between">
           <div>
             <p class="text-xs font-medium text-muted">Checked off</p>
@@ -89,11 +89,11 @@ const shoppingEstimate = computed(() =>
 
     <!-- Quick add -->
     <section class="card p-4 sm:p-5">
-      <PlanQuickAdd :trip="trip" :kind="filter === 'all' ? undefined : filter" />
+      <PlanQuickAdd data-tour="plans-add" :trip="trip" :kind="filter === 'all' ? undefined : filter" />
     </section>
 
     <!-- List -->
-    <section class="card p-2 sm:p-3">
+    <section class="card p-2 sm:p-3" data-tour="plans-list">
       <div class="flex items-center justify-between px-2 pt-1 pb-2">
         <SegmentedControl
           v-model="filter"

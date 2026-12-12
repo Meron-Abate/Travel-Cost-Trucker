@@ -5,6 +5,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 
 <template>
   <nav
+    data-tour="nav"
     class="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.06] bg-midnight/70 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
     aria-label="Main"
   >

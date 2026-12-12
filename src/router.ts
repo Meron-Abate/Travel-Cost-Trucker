@@ -7,6 +7,7 @@ import ExpensesView from './views/ExpensesView.vue'
 import ReportsView from './views/ReportsView.vue'
 import SettingsView from './views/SettingsView.vue'
 import TripSetupView from './views/TripSetupView.vue'
+import ReportPrintView from './views/ReportPrintView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -25,6 +26,7 @@ export const router = createRouter({
     { path: '/convert', name: 'convert', component: ConverterView, meta: { title: 'Currency Converter' } },
     { path: '/expenses', name: 'expenses', component: ExpensesView, meta: { title: 'Expenses' } },
     { path: '/reports', name: 'reports', component: ReportsView, meta: { title: 'Reports' } },
+    { path: '/reports/print', name: 'report-print', component: ReportPrintView, meta: { title: 'Trip report', bare: true } },
     { path: '/settings', name: 'settings', component: SettingsView, meta: { title: 'Settings' } },
     { path: '/:pathMatch(.*)*', redirect: '/dashboard' },
   ],

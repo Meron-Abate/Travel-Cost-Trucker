@@ -21,13 +21,15 @@ export function useBackup() {
     try {
       const backup = await createBackup({ receipts: includeReceipts })
       const name = backupFileName()
-      const file = new File([JSON.stringify(backup)], name, { type: 'application/json' })
+      // Line breaks and indentation: file viewers (Telegram, Files) show one enormous line as a blank page.
+      const file = new File([JSON.stringify(backup, null, 1)], name, { type: 'application/json' })
       // Phones and tablets: the share sheet (Save to Files, iCloud Drive, Telegram, email…).
       // Computers: a normal download (desktop share panels are awkward for saving a file).
       const touch = window.matchMedia?.('(pointer: coarse)').matches
       if (touch && navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: 'Travel Ledger backup' })
+          // The file alone: with a title or text next to it, some apps (Telegram among them) keep the text and drop the file.
+          await navigator.share({ files: [file] })
         } catch (err) {
           if (err instanceof DOMException && err.name === 'AbortError') return // closed the share sheet
           throw err

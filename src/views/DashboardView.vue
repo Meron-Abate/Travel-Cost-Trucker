@@ -134,16 +134,16 @@ const categories = computed(() =>
     <PendingRatesBanner />
 
     <!-- In a hurry: one line, e.g. "mentos 20 aed" -->
-    <QuickAddCard />
+    <QuickAddCard data-tour="quick-add" />
 
     <!-- Morning plan with budgets; side purchases are flagged -->
-    <TodayPlanCard />
+    <TodayPlanCard data-tour="today-plan" />
 
     <!-- Trip pass: destination, dates, money route, countdown + quick actions -->
-    <TripPass :trip="trip" :days-elapsed="summary.daysElapsed" :days-total="summary.daysTotal" />
+    <TripPass data-tour="trip-pass" :trip="trip" :days-elapsed="summary.daysElapsed" :days-total="summary.daysTotal" />
 
     <!-- Budget coach: advice from the trip's own numbers -->
-    <CoachCard />
+    <CoachCard data-tour="coach" />
 
     <!-- Exchange rate + display preference -->
     <div v-if="rateCardTarget || modeOptions.length > 1" class="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-stretch">
@@ -158,7 +158,7 @@ const categories = computed(() =>
     </div>
 
     <!-- Budget hero -->
-    <section class="card p-5 sm:p-6">
+    <section class="card p-5 sm:p-6" data-tour="budget">
       <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p class="text-xs font-medium text-muted">Remaining budget</p>

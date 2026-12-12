@@ -15,7 +15,7 @@ const name = computed(() => settings.settings.displayName.trim())
     class="sidebar fixed inset-y-3 left-3 z-30 w-60 flex-col overflow-hidden rounded-3xl border border-white/[0.07] bg-navy/60 px-3 py-5 shadow-[0_20px_60px_-20px_rgb(0_0_0/0.9)] backdrop-blur-xl"
   >
     <BrandMark class="px-3" />
-    <nav class="relative z-10 mt-8 flex flex-col gap-1" aria-label="Main">
+    <nav class="relative z-10 mt-8 flex flex-col gap-1" aria-label="Main" data-tour="nav">
       <RouterLink
         v-for="item in NAV_ITEMS"
         :key="item.to"

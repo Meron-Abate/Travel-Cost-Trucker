@@ -143,6 +143,8 @@ export interface Settings {
   displayName: string
   favoritePairs: CurrencyPair[]
   converter: { from: CurrencyCode; to: CurrencyCode; amount: string; source: RateChoice }
+  /** Guided tours: shown the first time each page opens, unless turned off. `seen` lists finished tours. */
+  tours: { enabled: boolean; seen: string[] }
 }
 
 export interface ExpenseFilterState {

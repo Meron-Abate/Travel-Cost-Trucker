@@ -68,11 +68,12 @@ function exportCsv() {
           class="btn btn-secondary"
           :class="{ 'border-electric/60': filtering }"
           :aria-expanded="showFilters"
+          data-tour="exp-filters"
           @click="showFilters = !showFilters"
         >
           <AppIcon name="filter" :size="16" /> Filters<span v-if="filtering" class="size-1.5 rounded-full bg-electric" />
         </button>
-        <button type="button" class="btn btn-secondary" :disabled="!filtered.length" @click="exportCsv">
+        <button type="button" class="btn btn-secondary" :disabled="!filtered.length" data-tour="exp-export" @click="exportCsv">
           <AppIcon name="download" :size="16" /> <span class="hidden sm:inline">Export</span> CSV
         </button>
       </div>
@@ -80,13 +81,13 @@ function exportCsv() {
 
     <PendingRatesBanner />
 
-    <QuickAddCard />
+    <QuickAddCard data-tour="quick-add" />
 
     <section v-if="showFilters" class="card p-4">
       <ExpenseFilters v-model="filters" />
     </section>
 
-    <section class="card p-2 sm:p-3">
+    <section class="card p-2 sm:p-3" data-tour="exp-list">
       <EmptyState
         v-if="!expenses.length"
         icon="receipt"

@@ -273,6 +273,7 @@ function details() {
       />
       <button
         v-if="voice.supported"
+        data-tour="voice"
         type="button"
         class="btn shrink-0 px-3"
         :class="listening ? 'btn-primary' : 'btn-secondary'"
