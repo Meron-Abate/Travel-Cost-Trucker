@@ -22,6 +22,7 @@ import StatusPill from '@/components/ui/StatusPill.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import CustomRatesManager from '@/components/settings/CustomRatesManager.vue'
 import OfflineReadiness from '@/components/settings/OfflineReadiness.vue'
+import BackupRestore from '@/components/settings/BackupRestore.vue'
 
 const router = useRouter()
 const trips = useTripsStore()
@@ -157,6 +158,14 @@ async function deleteEverything() {
           ]"
         />
       </template>
+    </SettingsSection>
+
+    <SettingsSection
+      id="backup"
+      title="Backup"
+      description="Your data lives only on this device. Keep a backup file so a lost phone or cleared browser does not take your trips with it."
+    >
+      <BackupRestore />
     </SettingsSection>
 
     <SettingsSection

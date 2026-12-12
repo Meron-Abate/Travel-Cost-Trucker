@@ -10,6 +10,7 @@ import BrandMark from '@/components/layout/BrandMark.vue'
 import WorldMap from '@/components/layout/WorldMap.vue'
 import TripForm from '@/components/trips/TripForm.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import { useBackup } from '@/composables/useBackup'
 
 /** First screen (and "New trip"): an airliner over the Earth, a world map, and the trip form on glass. */
 const trips = useTripsStore()
@@ -19,6 +20,12 @@ const router = useRouter()
 const busy = ref(false)
 const isFirst = computed(() => trips.trips.length === 0)
 const isBright = computed(() => settings.settings.appearance === 'bright')
+const backup = useBackup()
+
+/** New phone: bring trips back from a backup file. */
+async function restoreBackup() {
+  if (await backup.restore()) router.replace('/dashboard')
+}
 
 const features = [
   { icon: 'receipt', label: 'Track expenses' },
@@ -132,6 +139,8 @@ async function useSample() {
         <p v-if="isFirst" class="mt-3 text-center text-sm text-muted sm:mt-5">
           Just looking?
           <button type="button" class="font-medium text-electric hover:text-cloud" @click="useSample">Explore with sample data</button>
+          <span class="mx-1.5 text-line" aria-hidden="true">|</span>
+          <button type="button" class="font-medium text-electric hover:text-cloud" @click="restoreBackup">Restore a backup</button>
         </p>
       </div>
     </main>
