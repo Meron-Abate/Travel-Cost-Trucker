@@ -97,7 +97,7 @@ async function useSample() {
             </svg>
           </span>
         </h1>
-        <p class="mt-5 max-w-xs text-sm text-muted sm:text-base">Track your travel expenses, set budgets and explore the world with ease.</p>
+        <p class="mt-5 max-w-xs text-sm text-muted sm:text-base">You travel. You enjoy the journey. We'll handle the numbers.</p>
         <ul class="mt-6 flex gap-6">
           <li v-for="f in features" :key="f.label" class="flex flex-col items-center gap-1.5 text-center">
             <span class="glass flex size-10 items-center justify-center rounded-xl text-electric">
